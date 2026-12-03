@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rich Bingo</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --gold: #FFD700;
+            --dark-gold: #B8860B;
+            --bg-dark: #0f172a;
+            --card-bg: #1e293b;
+            --text-light: #f8fafc;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            user-select: none;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        h1 {
+            margin: 0;
+            color: var(--gold);
+            font-size: 28px;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 10px rgba(255, 215, 0, 0.3);
+        }
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 360px;
+            background: var(--card-bg);
+            padding: 10px 15px;
+            border-radius: 12px;
+            border: 1px solid var(--dark-gold);
+            margin-bottom: 15px;
+            box-sizing: border-box;
+        }
+        .called-box {
+            text-align: center;
+        }
+        .called-label {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+        .called-number {
+            font-size: 26px;
+            font-weight: bold;
+            color: var(--gold);
+        }
+        .history-balls {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .mini-ball {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #334155;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            border: 1px solid var(--gold);
+        }
+        .bingo-board {
+            width: 100%;
+            max-width: 360px;
+            background: var(--card-bg);
+            padding: 12px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            border: 2px solid var(--dark-gold);
+            box-sizing: border-box;
+        }
+        .bingo-header {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .letter {
+            font-size: 22px;
+            font-weight: 900;
+            color: var(--bg-dark);
+            background: linear-gradient(135deg, var(--gold), #f59e0b);
+            padding: 8px 0;
+            border-radius: 8px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+        .cell {
+            aspect-ratio: 1;
+            background: #334155;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid #475569;
+        }
+        .cell.marked {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border-color: #34d399;
+            transform: scale(0.95);
+        }
+        .cell.free {
+            background: linear-gradient(135deg, var(--gold), var(--dark-gold));
+            color: var(--bg-dark);
+            font-size: 13px;
+            font-weight: 900;
+        }
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            max-width: 360px;
+        }
+        button {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-bingo {
+            background: linear-gradient(135deg, var(--gold), #d97706);
+            color: #000;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+        }
+        .btn-new {
+            background: #334155;
+            color: white;
+            border: 1px solid #475569;
+        }
+        button:active {
+            transform: scale(0.97);
+        }
+        #message {
+            margin-top: 15px;
+            font-size: 16px;
+            font-weight: bold;
+            text-align: center;
+            min-height: 24px;
+            color: var(--gold);
+        }
+
+        .picker{width:100%;max-width:360px;box-sizing:border-box;background:var(--card-bg);border:2px solid var(--dark-gold);border-radius:16px;padding:16px;margin:8px 0 18px;text-align:center}
+        .picker label{display:block;color:#cbd5e1;margin-bottom:10px}
+        .picker input{width:100%;box-sizing:border-box;padding:13px;border-radius:10px;border:1px solid #64748b;background:#0f172a;color:white;font-size:20px;text-align:center;margin-bottom:10px}
+        .picker button{width:100%;background:linear-gradient(135deg,var(--gold),#d97706);color:#111827}
+        .card-number{color:var(--gold);font-weight:bold;text-align:center;margin:0 0 12px;font-size:16px}
+        .hidden{display:none!important}
+
+    </style>
+</head>
+<body>
+
+
+    <section class="picker" id="cardPicker">
+      <h2 style="color:var(--gold);margin:0 0 12px;">🎟 ካርቴላ ምረጥ</h2>
+      <label for="cardNumberInput">ከ001 እስከ 500 የሚፈልጉትን የካርቴላ ቁጥር ያስገቡ</label>
+      <input id="cardNumberInput" type="number" min="1" max="500" inputmode="numeric" placeholder="ለምሳሌ 105">
+      <button type="button" onclick="selectCardNumber()">ካርቴላዬን ክፈት</button>
+      <p style="font-size:12px;color:#cbd5e1;margin:12px 0 0;">ማስታወሻ፦ ይህ የፊት-ገጽ ሙከራ ነው። ካርቴላ በሁሉም ተጫዋቾች መካከል እንዳይደገም የServer/Database ግንኙነት ያስፈልጋል።</p>
+    </section>
+    <div id="gameArea" class="hidden">
+      <div class="card-number" id="selectedCardLabel"></div>
+
+    <header>
+        <h1>👑 RICH BINGO 👑</h1>
+    </header>
+
+    <div class="status-bar">
+        <div class="called-box">
+            <div class="called-label">የተጠራ ቁጥር</div>
+            <div class="called-number" id="currentCall">--</div>
+        </div>
+        <div class="history-balls" id="historyBalls">
+            <!-- የቀድሞ ቁጥሮች እዚህ ይታያሉ -->
+        </div>
+    </div>
+
+    <div class="bingo-board">
+        <div class="bingo-header">
+            <div class="letter">B</div>
+            <div class="letter">I</div>
+            <div class="letter">N</div>
+            <div class="letter">G</div>
+            <div class="letter">O</div>
+        </div>
+        <div class="grid" id="bingoGrid"></div>
+    </div>
+
+    <div id="message">ጨዋታው ተጀምሯል! የተጠሩ ቁጥሮችን ይንኩ።</div>
+
+    <div class="controls">
+        <button class="btn-new" onclick="backToPicker()">ሌላ ካርቴላ ምረጥ</button>
+        <button class="btn-bingo" onclick="checkBingo()">🏆 BINGO!</button>
+    </div>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        let boardNumbers = [];
+        let markedCells = Array(25).fill(false);
+        let calledNumbers = [];
+        let allPool = [];
+        let callInterval;
+        let selectedCardNumber = null;
+        let boardSeed = 1;
+
+        function seededRandom() {
+            // Deterministic board generation: the same card ID creates the same board.
+            boardSeed = (boardSeed * 9301 + 49297) % 233280;
+            return boardSeed / 233280;
+        }
+
+        function selectCardNumber() {
+            const number = Number(document.getElementById('cardNumberInput').value);
+            if (!Number.isInteger(number) || number < 1 || number > 500) {
+                alert('እባክዎ ከ001 እስከ 500 ያለ ቁጥር ያስገቡ።');
+                return;
+            }
+            selectedCardNumber = number;
+            document.getElementById('selectedCardLabel').innerText =
+                `የእርስዎ ካርቴላ ቁጥር: ${String(number).padStart(3, '0')}`;
+            document.getElementById('cardPicker').classList.add('hidden');
+            document.getElementById('gameArea').classList.remove('hidden');
+            initGame();
+        }
+
+        function backToPicker() {
+            clearInterval(callInterval);
+            document.getElementById('gameArea').classList.add('hidden');
+            document.getElementById('cardPicker').classList.remove('hidden');
+        }
+
+        function getLetter(num) {
+            if (num <= 15) return 'B';
+            if (num <= 30) return 'I';
+            if (num <= 45) return 'N';
+            if (num <= 60) return 'G';
+            return 'O';
+        }
+
+        function generateColumn(min, max) {
+            let nums = [];
+            while (nums.length < 5) {
+                let r = Math.floor(seededRandom() * (max - min + 1)) + min;
+                if (!nums.includes(r)) nums.push(r);
+            }
+            return nums;
+        }
+
+        function initGame() {
+            clearInterval(callInterval);
+            calledNumbers = [];
+            markedCells = Array(25).fill(false);
+            markedCells[12] = true; // መሃል ላይ FREE ነው
+            document.getElementById('currentCall').innerText = '--';
+            document.getElementById('historyBalls').innerHTML = '';
+            document.getElementById('message').innerText = 'ጨዋታው ተጀምሯል! የተጠሩ ቁጥሮችን ይንኩ።';
+
+            allPool = Array.from({length: 75}, (_, i) => i + 1);
+            // ቁጥሮችን መበወዝ (Shuffle)
+            for (let i = allPool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [allPool[i], allPool[j]] = [allPool[j], allPool[i]];
+            }
+
+            // የተመረጠው የካርቴላ ቁጥር ተመሳሳይ ካርድ እንዲያመነጭ ይህ ዘር ይጠቀማል።
+            boardSeed = selectedCardNumber || 1;
+            const cols = [
+                generateColumn(1, 15),
+                generateColumn(16, 30),
+                generateColumn(31, 45),
+                generateColumn(46, 60),
+                generateColumn(61, 75)
+            ];
+
+            boardNumbers = [];
+            for (let row = 0; row < 5; row++) {
+                for (let col = 0; col < 5; col++) {
+                    boardNumbers.push(cols[col][row]);
+                }
+            }
+
+            renderBoard();
+            startCalling();
+        }
+
+        function renderBoard() {
+            const grid = document.getElementById('bingoGrid');
+            grid.innerHTML = '';
+            for (let i = 0; i < 25; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                if (i === 12) {
+                    cell.classList.add('free', 'marked');
+                    cell.innerText = 'RICH\nFREE';
+                } else {
+                    cell.innerText = boardNumbers[i];
+                    if (markedCells[i]) cell.classList.add('marked');
+                    cell.onclick = () => toggleCell(i);
+                }
+                grid.appendChild(cell);
+            }
+        }
+
+        function toggleCell(index) {
+            const num = boardNumbers[index];
+            if (!calledNumbers.includes(num)) {
+                document.getElementById('message').innerText = `⚠️ ቁጥር ${num} ገና አልተጠራም!`;
+                return;
+            }
+            markedCells[index] = !markedCells[index];
+            renderBoard();
+        }
+
+        function startCalling() {
+            callNextNumber();
+            callInterval = setInterval(callNextNumber, 3500);
+        }
+
+        function callNextNumber() {
+            if (allPool.length === 0) {
+                clearInterval(callInterval);
+                document.getElementById('message').innerText = 'ሁሉም ቁጥሮች ተጠርተው አልቀዋል!';
+                return;
+            }
+            const next = allPool.pop();
+            calledNumbers.push(next);
+            const label = `${getLetter(next)}-${next}`;
+            document.getElementById('currentCall').innerText = label;
+
+            const historyDiv = document.getElementById('historyBalls');
+            const recent = calledNumbers.slice(-4, -1).reverse();
+            historyDiv.innerHTML = recent.map(n => `<div class="mini-ball">${n}</div>`).join('');
+        }
+
+        function checkBingo() {
+            const winPatterns = [
+                // አግድም (Rows)
+                [0,1,2,3,4], [5,6,7,8,9], [10,11,12,13,14], [15,16,17,18,19], [20,21,22,23,24],
+                // ቁልቁል (Columns)
+                [0,5,10,15,20], [1,6,11,16,21], [2,7,12,17,22], [3,8,13,18,23], [4,9,14,19,24],
+                // ሰያፍ (Diagonals)
+                [0,6,12,18,24], [4,8,12,16,20]
+            ];
+
+            const hasWon = winPatterns.some(pattern => pattern.every(idx => markedCells[idx]));
+
+            if (hasWon) {
+                clearInterval(callInterval);
+                document.getElementById('message').innerText = '🎉 እንኳን ደስ አለዎት! RICH BINGO አሸንፈዋል! 🎉';
+                if (tg.sendData) {
+                    tg.sendData(JSON.stringify({ status: 'won', calls: calledNumbers.length }));
+                }
+            } else {
+                document.getElementById('message').innerText = '❌ ገና አልዘጉም! ሙሉ መስመር መሙላትዎን ያረጋግጡ።';
+            }
+        }
+
+        // ጨዋታው ካርቴላ ከተመረጠ በኋላ ይጀምራል።
+    </script>
+</body>
+</html>

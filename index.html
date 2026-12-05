@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rich Bingo 24/7 Live</title>
+    <title>Rich Bingo</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
@@ -214,7 +214,6 @@
             background: #7f1d1d;
             color: #fca5a5;
             border-color: #991b1b;
-            cursor: not-allowed;
             opacity: 0.65;
         }
         .open-card-btn {
@@ -349,7 +348,7 @@
 
     <header>
         <div class="top-meta-bar">
-            <span class="live-badge" id="liveStatusBadge">🟢 24/7 LIVE ONLINE</span>
+            <span class="live-badge" id="liveStatusBadge">🟢 24/7 ONLINE</span>
             <button type="button" class="admin-chip-btn" id="adminToggleBtn" onclick="toggleAdminMode()">🔒 Admin</button>
         </div>
         <h1>👑 RICH BINGO 👑</h1>
@@ -362,8 +361,8 @@
         </div>
         <div class="admin-grid">
             <button type="button" class="admin-btn btn-call-one" onclick="triggerNextLiveCall()">📢 ቀጣይ ቁጥር ጥራ</button>
-            <button type="button" class="admin-btn btn-auto" onclick="setLiveRunningState(true)">▶ 24/7 Auto አስቀጥል</button>
-            <button type="button" class="admin-btn btn-stop" onclick="setLiveRunningState(false)">⏸ ለጊዜው አቁም</button>
+            <button type="button" class="admin-btn btn-auto" onclick="setLiveRunningState(true)">▶ Auto አስቀጥል</button>
+            <button type="button" class="admin-btn btn-stop" onclick="setLiveRunningState(false)">⏸ አቁም</button>
             <button type="button" class="admin-btn btn-reset" onclick="startNewLiveRound()">🔄 አዲስ ዙር ጀምር</button>
         </div>
     </section>
@@ -376,11 +375,11 @@
         <div class="history-balls" id="historyBalls"></div>
     </div>
 
-    <div id="message">ከ 24/7 Live ሰርቨር ጋር እየተገናኘ ነው...</div>
+    <div id="message">ከ 001 እስከ 500 እስከ 3 ካርቴላ ይምረጡ።</div>
 
     <section class="picker" id="cardPicker">
         <h2 style="color:var(--gold);margin:0 0 4px;">🎟 ካርቴላ ምረጥ (እስከ 3)</h2>
-        <div style="color:#94a3b8;font-size:12px;">ቀይ የሆኑት በሌሎች ተጫዋቾች ተይዘዋል</div>
+        <div style="color:#94a3b8;font-size:12px;">ቁጥሮችን በመንካት እስከ 3 ካርቴላ ይምረጡ</div>
 
         <div class="slots-row" id="slotsRow">
             <div class="slot-box" id="slot0">1ኛ ካርቴላ: ---</div>
@@ -395,14 +394,14 @@
 
         <div class="cartela-grid" id="cartelaGrid001to500"></div>
 
-        <button type="button" class="open-card-btn" onclick="confirmAndJoinGame()">የተመረጡትን ካርቴላዎች አረጋግጥና ክፈት</button>
+        <button type="button" class="open-card-btn" onclick="confirmAndJoinGame()">የተመረጡትን ካርቴላዎች ክፈት</button>
     </section>
 
     <div id="gameArea" class="hidden" style="width:100%;max-width:390px;display:flex;flex-direction:column;align-items:center;">
         <div class="boards-container" id="boardsContainer"></div>
 
         <div class="controls">
-            <button type="button" class="btn-new" onclick="backToPicker()">ካርቴላዎችን ቀይር / ተጨማሪ ምረጥ</button>
+            <button type="button" class="btn-new" onclick="backToPicker()">ካርቴላዎችን ቀይር</button>
         </div>
     </div>
 
@@ -413,26 +412,25 @@
         const DB_URL = "https://reche-bingo-default-rtdb.firebaseio.com";
         const ADMIN_PIN = "1234";
         const MAX_CARDS = 3;
-        const CALL_INTERVAL_MS = 4000; // በየ 4 ሰከንዱ አዲስ ቁጥር
+        const CALL_INTERVAL_MS = 4000;
 
         let isAdminUnlocked = false;
         let selectedCards = [];
-        let lockedCards = {}; // { "77": "player_id" }
+        let lockedCards = {};
         let boardsState = {};
         let liveGame = {
             round: 1,
             running: true,
             called: [],
             pool: [],
-            lastCallTime: 0,
+            lastCallTime: Date.now(),
             winner: null
         };
         let boardSeed = 1;
-        let playerId = "p_" + Math.random().toString(36).substring(2, 10);
-
-        if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
-            playerId = "tg_" + tg.initDataUnsafe.user.id;
-        }
+        let lastRenderedCalledLen = -1;
+        let lastRenderedRound = -1;
+        let lastRenderedWinner = "";
+        let lastLockedSnapshot = "";
 
         function toggleAdminMode() {
             const panel = document.getElementById('adminPanel');
@@ -465,17 +463,17 @@
 
         async function fetchLiveState() {
             try {
-                const res = await fetch(DB_URL + "/live_bingo_247.json");
+                const res = await fetch(DB_URL + "/live_bingo_247.json?t=" + Date.now());
+                if (!res.ok) return;
                 const data = await res.json();
                 const now = Date.now();
 
-                if (!data || !data.pool || data.pool.length === 0 && (!data.called || data.called.length === 0)) {
+                if (!data || (!Array.isArray(data.pool) && !Array.isArray(data.called))) {
                     await startNewLiveRound(1);
                     return;
                 }
 
-                // ዙር ከተቀየረ የድሮ ምርጫዎችን አጽዳ
-                if (liveGame.round && data.round && data.round !== liveGame.round) {
+                if (lastRenderedRound !== -1 && data.round && data.round !== lastRenderedRound) {
                     selectedCards = [];
                     boardsState = {};
                     updateSelectionUI();
@@ -491,12 +489,27 @@
                     lastCallTime: data.lastCallTime || now,
                     winner: data.winner || null
                 };
-                lockedCards = data.lockedCards || {};
+                lockedCards = (data.lockedCards && typeof data.lockedCards === "object") ? data.lockedCards : {};
 
-                renderLiveHeader();
-                updateSelectionUI();
+                const currentWinnerStr = liveGame.winner || "";
+                const currentLockedStr = JSON.stringify(lockedCards);
 
-                // 24/7 ራስ-ሰር ቁጥር መጥሪያ (Auto-Driver)
+                if (
+                    liveGame.called.length !== lastRenderedCalledLen ||
+                    liveGame.round !== lastRenderedRound ||
+                    currentWinnerStr !== lastRenderedWinner
+                ) {
+                    renderLiveHeader();
+                    lastRenderedCalledLen = liveGame.called.length;
+                    lastRenderedRound = liveGame.round;
+                    lastRenderedWinner = currentWinnerStr;
+                }
+
+                if (currentLockedStr !== lastLockedSnapshot) {
+                    syncLockedButtonsOnly();
+                    lastLockedSnapshot = currentLockedStr;
+                }
+
                 if (liveGame.running) {
                     if (liveGame.winner && (now - liveGame.lastCallTime > 10000)) {
                         await startNewLiveRound(liveGame.round + 1);
@@ -507,7 +520,7 @@
                     }
                 }
             } catch (err) {
-                document.getElementById('liveStatusBadge').textContent = "🟠 በመገናኘት ላይ...";
+                // የኔትወርክ ጊዜያዊ መቆራረጥ ሲኖር ዝም ይላል፤ የተጠቃሚውን ምርጫ አያቋርጥም
             }
         }
 
@@ -515,7 +528,6 @@
             const newPool = liveGame.pool.slice();
             const nextBall = newPool.pop();
             if (!nextBall) return;
-
             const newCalled = liveGame.called.concat([nextBall]);
             await fetch(DB_URL + "/live_bingo_247.json", {
                 method: "PATCH",
@@ -546,6 +558,7 @@
             });
             selectedCards = [];
             boardsState = {};
+            updateSelectionUI();
             document.getElementById('gameArea').classList.add('hidden');
             document.getElementById('cardPicker').classList.remove('hidden');
             await fetchLiveState();
@@ -569,7 +582,7 @@
 
         function renderLiveHeader() {
             document.getElementById('liveStatusBadge').textContent =
-                liveGame.running ? "🟢 24/7 LIVE ONLINE" : "⏸ ጨዋታው ቆሟል";
+                liveGame.running ? "🟢 24/7 ONLINE" : "⏸ ቆሟል";
             document.getElementById('roundLabel').textContent = "ዙር " + liveGame.round;
 
             const counter = document.getElementById('callCountBadge');
@@ -589,10 +602,26 @@
             if (liveGame.winner) {
                 document.getElementById('message').innerText =
                     "🎉 " + liveGame.winner + " አሸንፏል! አዲስ ዙር በ 10 ሰከንድ ይጀምራል...";
-            } else if (liveGame.called.length === 0) {
-                document.getElementById('message').innerText = "አዲስ ዙር ተጀምሯል! ካርቴላዎን ይምረጡ።";
-            } else {
-                document.getElementById('message').innerText = "ጨዋታው በቀጥታ (Live) እየተካሄደ ነው!";
+            } else if (liveGame.called.length > 0) {
+                document.getElementById('message').innerText = "ጨዋታው እየተካሄደ ነው! የተጠሩ ቁጥሮችን ይንኩ።";
+            }
+        }
+
+        function syncLockedButtonsOnly() {
+            const allBtns = document.querySelectorAll('.cartela-btn');
+            for (let i = 0; i < allBtns.length; i++) {
+                const nStr = allBtns[i].dataset.num;
+                const n = parseInt(nStr, 10);
+                if (lockedCards[nStr]) {
+                    allBtns[i].classList.add('taken');
+                } else {
+                    allBtns[i].classList.remove('taken');
+                }
+                if (selectedCards.indexOf(n) !== -1) {
+                    allBtns[i].classList.add('selected');
+                } else {
+                    allBtns[i].classList.remove('selected');
+                }
             }
         }
 
@@ -614,9 +643,8 @@
         }
 
         function toggleCartelaSelection(num) {
-            const owner = lockedCards[String(num)];
-            if (owner && owner !== playerId) {
-                alert('ካርቴላ #' + String(num).padStart(3, '0') + ' በሌላ ተጫዋች ተይዟል!');
+            if (lockedCards[String(num)]) {
+                alert('ካርቴላ #' + String(num).padStart(3, '0') + ' ተይዟል!');
                 return;
             }
             const idx = selectedCards.indexOf(num);
@@ -639,7 +667,18 @@
                 alert('እባክዎ ከ001 እስከ 500 ያለ ቁጥር ያስገቡ።');
                 return;
             }
-            toggleCartelaSelection(num);
+            if (lockedCards[String(num)]) {
+                alert('ካርቴላ #' + String(num).padStart(3, '0') + ' ተይዟል!');
+                return;
+            }
+            if (selectedCards.indexOf(num) === -1) {
+                if (selectedCards.length >= MAX_CARDS) {
+                    alert('እስከ 3 ካርቴላዎች ብቻ መምረጥ ይችላሉ!');
+                    return;
+                }
+                selectedCards.push(num);
+                updateSelectionUI();
+            }
             const targetBtn = document.querySelector('.cartela-btn[data-num="' + num + '"]');
             if (targetBtn) targetBtn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
             input.value = '';
@@ -660,18 +699,7 @@
                     slot.onclick = null;
                 }
             }
-
-            const allBtns = document.querySelectorAll('.cartela-btn');
-            for (let i = 0; i < allBtns.length; i++) {
-                const n = parseInt(allBtns[i].dataset.num, 10);
-                const owner = lockedCards[String(n)];
-                allBtns[i].classList.remove('selected', 'taken');
-                if (owner && owner !== playerId) {
-                    allBtns[i].classList.add('taken');
-                } else if (selectedCards.indexOf(n) !== -1) {
-                    allBtns[i].classList.add('selected');
-                }
-            }
+            syncLockedButtonsOnly();
         }
 
         async function confirmAndJoinGame() {
@@ -680,35 +708,33 @@
                 return;
             }
 
-            // በ Firebase ላይ ካርቴላዎቹን መያዝ (Lock)
-            let patchObj = {};
             for (let i = 0; i < selectedCards.length; i++) {
                 const c = selectedCards[i];
-                if (lockedCards[String(c)] && lockedCards[String(c)] !== playerId) {
-                    alert('ካርቴላ #' + String(c).padStart(3, '0') + ' አሁን ተይዟል! ሌላ ይምረጡ።');
-                    await fetchLiveState();
-                    return;
-                }
-                patchObj[String(c)] = playerId;
                 if (!boardsState[c]) {
                     boardsState[c] = createBoardForCard(c);
                 }
             }
 
-            await fetch(DB_URL + "/live_bingo_247/lockedCards.json", {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(patchObj)
-            });
-
             document.getElementById('cardPicker').classList.add('hidden');
             document.getElementById('gameArea').classList.remove('hidden');
             renderAllBoards();
+
+            // ከበስተጀርባ በ Firebase ላይ መመዝገብ (ተጫዋቹን ሳያቆይ)
+            let patchObj = {};
+            for (let i = 0; i < selectedCards.length; i++) {
+                patchObj[String(selectedCards[i])] = true;
+            }
+            fetch(DB_URL + "/live_bingo_247/lockedCards.json", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(patchObj)
+            }).catch(function() {});
         }
 
         function backToPicker() {
             document.getElementById('gameArea').classList.add('hidden');
             document.getElementById('cardPicker').classList.remove('hidden');
+            updateSelectionUI();
         }
 
         function seededRandom() {
@@ -837,6 +863,7 @@
 
             if (hasWon) {
                 const winnerText = "ካርቴላ #" + fmt;
+                document.getElementById('message').innerText = "🎉 " + winnerText + " RICH BINGO አሸንፏል!";
                 await fetch(DB_URL + "/live_bingo_247.json", {
                     method: "PATCH",
                     headers: { "Content-Type": "application/json" },
@@ -844,8 +871,7 @@
                         winner: winnerText,
                         lastCallTime: Date.now()
                     })
-                });
-                await fetchLiveState();
+                }).catch(function() {});
             } else {
                 document.getElementById('message').innerText = '❌ ካርቴላ #' + fmt + ' ገና አልዘጋም! የተጠሩትን ቁጥሮች ብቻ መሙላትዎን ያረጋግጡ።';
             }
@@ -853,7 +879,7 @@
 
         buildCartelaGrid();
         fetchLiveState();
-        setInterval(fetchLiveState, 2000);
+        setInterval(fetchLiveState, 3500);
     </script>
 </body>
 </html>

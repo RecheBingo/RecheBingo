@@ -39,13 +39,16 @@
             display: flex;
             justify-content: space-between;
             width: 100%;
-            max-width: 380px;
+            max-width: 390px;
             background: var(--card-bg);
             padding: 10px 15px;
             border-radius: 12px;
             border: 1px solid var(--dark-gold);
             margin-bottom: 15px;
             box-sizing: border-box;
+            position: sticky;
+            top: 8px;
+            z-index: 10;
         }
         .called-box {
             text-align: center;
@@ -76,9 +79,17 @@
             font-weight: bold;
             border: 1px solid var(--gold);
         }
+
+        /* Multi-board container */
+        .boards-container {
+            width: 100%;
+            max-width: 390px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
         .bingo-board {
             width: 100%;
-            max-width: 380px;
             background: var(--card-bg);
             padding: 12px;
             border-radius: 16px;
@@ -86,25 +97,50 @@
             border: 2px solid var(--dark-gold);
             box-sizing: border-box;
         }
+        .board-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #334155;
+        }
+        .board-badge {
+            background: linear-gradient(135deg, var(--gold), #d97706);
+            color: #0f172a;
+            font-weight: 900;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 14px;
+        }
+        .board-bingo-btn {
+            flex: none;
+            padding: 6px 14px;
+            font-size: 13px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--gold), #d97706);
+            color: #000;
+            font-weight: bold;
+        }
         .bingo-header {
             display: grid;
             grid-template-columns: repeat(5, 1fr);
-            gap: 8px;
-            margin-bottom: 10px;
+            gap: 7px;
+            margin-bottom: 8px;
             text-align: center;
         }
         .letter {
-            font-size: 22px;
+            font-size: 20px;
             font-weight: 900;
             color: var(--bg-dark);
             background: linear-gradient(135deg, var(--gold), #f59e0b);
-            padding: 8px 0;
+            padding: 6px 0;
             border-radius: 8px;
         }
         .grid {
             display: grid;
             grid-template-columns: repeat(5, 1fr);
-            gap: 8px;
+            gap: 7px;
         }
         .cell {
             aspect-ratio: 1;
@@ -113,7 +149,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 20px;
+            font-size: 19px;
             font-weight: bold;
             cursor: pointer;
             transition: all 0.2s;
@@ -128,15 +164,16 @@
         .cell.free {
             background: linear-gradient(135deg, var(--gold), var(--dark-gold));
             color: var(--bg-dark);
-            font-size: 13px;
+            font-size: 12px;
             font-weight: 900;
+            text-align: center;
         }
         .controls {
             margin-top: 20px;
             display: flex;
             gap: 10px;
             width: 100%;
-            max-width: 380px;
+            max-width: 390px;
         }
         button {
             flex: 1;
@@ -148,11 +185,6 @@
             cursor: pointer;
             transition: 0.2s;
         }
-        .btn-bingo {
-            background: linear-gradient(135deg, var(--gold), #d97706);
-            color: #000;
-            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
-        }
         .btn-new {
             background: #334155;
             color: white;
@@ -162,8 +194,8 @@
             transform: scale(0.97);
         }
         #message {
-            margin-top: 15px;
-            font-size: 16px;
+            margin-top: 14px;
+            font-size: 15px;
             font-weight: bold;
             text-align: center;
             min-height: 24px;
@@ -173,7 +205,7 @@
         /* 001 - 500 Cartela Picker Styles */
         .picker {
             width: 100%;
-            max-width: 380px;
+            max-width: 390px;
             box-sizing: border-box;
             background: var(--card-bg);
             border: 2px solid var(--dark-gold);
@@ -181,6 +213,27 @@
             padding: 15px;
             margin: 8px 0 18px;
             text-align: center;
+        }
+        .selected-chips {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            min-height: 32px;
+            margin-bottom: 10px;
+        }
+        .chip {
+            background: rgba(255, 215, 0, 0.15);
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
         }
         .picker-top-row {
             display: flex;
@@ -190,16 +243,24 @@
         .picker input {
             flex: 1;
             box-sizing: border-box;
-            padding: 11px;
+            padding: 10px;
             border-radius: 10px;
             border: 1px solid #64748b;
             background: #0f172a;
             color: white;
-            font-size: 16px;
+            font-size: 15px;
             text-align: center;
         }
+        .add-btn {
+            flex: none;
+            padding: 10px 14px;
+            background: #334155;
+            color: var(--gold);
+            border: 1px solid var(--gold);
+            border-radius: 10px;
+        }
         .cartela-grid {
-            max-height: 290px;
+            max-height: 280px;
             overflow-y: auto;
             display: grid;
             grid-template-columns: repeat(5, 1fr);
@@ -231,17 +292,6 @@
             color: #111827;
             font-size: 16px;
         }
-        .card-number {
-            color: var(--gold);
-            font-weight: bold;
-            text-align: center;
-            margin: 0 0 10px;
-            font-size: 18px;
-            background: #1e293b;
-            padding: 8px 14px;
-            border-radius: 10px;
-            border: 1px solid var(--dark-gold);
-        }
         .hidden {
             display: none !important;
         }
@@ -250,23 +300,24 @@
 <body>
 
     <section class="picker" id="cardPicker">
-        <h2 style="color:var(--gold);margin:0 0 6px;">🎟 ካርቴላ ምረጥ (001 - 500)</h2>
-        <div id="pickedPreview" style="color:#fbbf24;font-weight:bold;margin-bottom:10px;font-size:15px;">
-            የተመረጠ ካርቴላ፦ የለም
+        <h2 style="color:var(--gold);margin:0 0 6px;">🎟 ካርቴላ ምረጥ (እስከ 3)</h2>
+        <div id="pickedPreview" style="color:#cbd5e1;margin-bottom:8px;font-size:14px;">
+            የተመረጡ ካርቴላዎች (0/3)
         </div>
 
+        <div class="selected-chips" id="selectedChips"></div>
+
         <div class="picker-top-row">
-            <input id="cardNumberInput" type="number" min="1" max="500" inputmode="numeric" placeholder="ቁጥር ያስገቡ (001-500)" oninput="syncInputToGrid(this.value)">
+            <input id="cardNumberInput" type="number" min="1" max="500" inputmode="numeric" placeholder="ቁጥር ይፈልጉ / ይጨምሩ (001-500)">
+            <button type="button" class="add-btn" onclick="addFromInput()">+ ጨምር</button>
         </div>
 
         <div class="cartela-grid" id="cartelaGrid001to500"></div>
 
-        <button type="button" class="open-card-btn" onclick="selectCardNumber()">ካርቴላዬን ክፈት</button>
+        <button type="button" class="open-card-btn" onclick="startSelectedCards()">የተመረጡትን ካርቴላዎች ክፈት</button>
     </section>
 
-    <div id="gameArea" class="hidden" style="width:100%;max-width:380px;display:flex;flex-direction:column;align-items:center;">
-        <div class="card-number" id="selectedCardLabel"></div>
-
+    <div id="gameArea" class="hidden" style="width:100%;max-width:390px;display:flex;flex-direction:column;align-items:center;">
         <header>
             <h1>👑 RICH BINGO 👑</h1>
         </header>
@@ -279,22 +330,12 @@
             <div class="history-balls" id="historyBalls"></div>
         </div>
 
-        <div class="bingo-board">
-            <div class="bingo-header">
-                <div class="letter">B</div>
-                <div class="letter">I</div>
-                <div class="letter">N</div>
-                <div class="letter">G</div>
-                <div class="letter">O</div>
-            </div>
-            <div class="grid" id="bingoGrid"></div>
-        </div>
-
         <div id="message">ጨዋታው ተጀምሯል! የተጠሩ ቁጥሮችን ይንኩ።</div>
 
+        <div class="boards-container" id="boardsContainer"></div>
+
         <div class="controls">
-            <button class="btn-new" onclick="backToPicker()">ሌላ ካርቴላ ምረጥ</button>
-            <button class="btn-bingo" onclick="checkBingo()">🏆 BINGO!</button>
+            <button class="btn-new" onclick="backToPicker()">ካርቴላዎችን ቀይር</button>
         </div>
     </div>
 
@@ -302,12 +343,12 @@
         const tg = window.Telegram.WebApp;
         tg.expand();
 
-        let boardNumbers = [];
-        let markedCells = Array(25).fill(false);
+        const MAX_CARDS = 3;
+        let selectedCards = []; // እስከ 3 ቁጥሮች ይይዛል
+        let boardsState = {};   // { cardNum: { numbers: [...], marked: [...] } }
         let calledNumbers = [];
         let allPool = [];
         let callInterval;
-        let selectedCardNumber = null;
         let boardSeed = 1;
 
         function buildCartelaGrid() {
@@ -320,37 +361,65 @@
                 btn.className = 'cartela-btn';
                 btn.textContent = formatted;
                 btn.dataset.num = i;
-                btn.onclick = () => chooseFromGrid(i, btn);
+                btn.onclick = () => toggleCartelaSelection(i);
                 grid.appendChild(btn);
             }
         }
 
-        function chooseFromGrid(num, clickedBtn) {
-            selectedCardNumber = num;
-            const formatted = String(num).padStart(3, '0');
-            document.getElementById('cardNumberInput').value = formatted;
-            document.getElementById('pickedPreview').textContent = `የተመረጠ ካርቴላ፦ ${formatted}`;
-
-            document.querySelectorAll('.cartela-btn').forEach(b => b.classList.remove('selected'));
-            if (clickedBtn) clickedBtn.classList.add('selected');
+        function toggleCartelaSelection(num) {
+            const index = selectedCards.indexOf(num);
+            if (index > -1) {
+                selectedCards.splice(index, 1);
+            } else {
+                if (selectedCards.length >= MAX_CARDS) {
+                    alert('በአንድ ጊዜ መምረጥ የሚችሉት እስከ 3 ካርቴላዎች ብቻ ነው!');
+                    return;
+                }
+                selectedCards.push(num);
+            }
+            updateSelectionUI();
         }
 
-        function syncInputToGrid(val) {
-            const num = Number(val);
-            document.querySelectorAll('.cartela-btn').forEach(b => b.classList.remove('selected'));
-            if (Number.isInteger(num) && num >= 1 && num <= 500) {
-                selectedCardNumber = num;
-                const formatted = String(num).padStart(3, '0');
-                document.getElementById('pickedPreview').textContent = `የተመረጠ ካርቴላ፦ ${formatted}`;
-                const targetBtn = document.querySelector(`.cartela-btn[data-num="${num}"]`);
-                if (targetBtn) {
-                    targetBtn.classList.add('selected');
-                    targetBtn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-                }
-            } else {
-                selectedCardNumber = null;
-                document.getElementById('pickedPreview').textContent = 'የተመረጠ ካርቴላ፦ የለም';
+        function addFromInput() {
+            const input = document.getElementById('cardNumberInput');
+            const num = Number(input.value);
+            if (!Number.isInteger(num) || num < 1 || num > 500) {
+                alert('እባክዎ ከ001 እስከ 500 ያለ ቁጥር ያስገቡ።');
+                return;
             }
+            if (!selectedCards.includes(num)) {
+                if (selectedCards.length >= MAX_CARDS) {
+                    alert('በአንድ ጊዜ መምረጥ የሚችሉት እስከ 3 ካርቴላዎች ብቻ ነው!');
+                    return;
+                }
+                selectedCards.push(num);
+                updateSelectionUI();
+            }
+            const targetBtn = document.querySelector(`.cartela-btn[data-num="${num}"]`);
+            if (targetBtn) {
+                targetBtn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }
+            input.value = '';
+        }
+
+        function updateSelectionUI() {
+            document.getElementById('pickedPreview').textContent =
+                `የተመረጡ ካርቴላዎች (${selectedCards.length}/${MAX_CARDS})`;
+
+            const chipsDiv = document.getElementById('selectedChips');
+            chipsDiv.innerHTML = selectedCards.map(num => {
+                const fmt = String(num).padStart(3, '0');
+                return `<span class="chip" onclick="toggleCartelaSelection(${num})">🎟 #${fmt} ✕</span>`;
+            }).join('');
+
+            document.querySelectorAll('.cartela-btn').forEach(btn => {
+                const n = Number(btn.dataset.num);
+                if (selectedCards.includes(n)) {
+                    btn.classList.add('selected');
+                } else {
+                    btn.classList.remove('selected');
+                }
+            });
         }
 
         function seededRandom() {
@@ -358,16 +427,40 @@
             return boardSeed / 233280;
         }
 
-        function selectCardNumber() {
-            const inputVal = Number(document.getElementById('cardNumberInput').value);
-            const number = selectedCardNumber || inputVal;
-            if (!Number.isInteger(number) || number < 1 || number > 500) {
-                alert('እባክዎ ከ001 እስከ 500 ያለ የካርቴላ ቁጥር ይምረጡ ወይም ያስገቡ።');
+        function generateColumn(min, max) {
+            let nums = [];
+            while (nums.length < 5) {
+                let r = Math.floor(seededRandom() * (max - min + 1)) + min;
+                if (!nums.includes(r)) nums.push(r);
+            }
+            return nums;
+        }
+
+        function createBoardForCard(cardNum) {
+            boardSeed = cardNum;
+            const cols = [
+                generateColumn(1, 15),
+                generateColumn(16, 30),
+                generateColumn(31, 45),
+                generateColumn(46, 60),
+                generateColumn(61, 75)
+            ];
+            let nums = [];
+            for (let row = 0; row < 5; row++) {
+                for (let col = 0; col < 5; col++) {
+                    nums.push(cols[col][row]);
+                }
+            }
+            let marked = Array(25).fill(false);
+            marked[12] = true; // FREE
+            return { numbers: nums, marked: marked };
+        }
+
+        function startSelectedCards() {
+            if (selectedCards.length === 0) {
+                alert('እባክዎ ቢያንስ 1 (እስከ 3) ካርቴላ ይምረጡ!');
                 return;
             }
-            selectedCardNumber = number;
-            document.getElementById('selectedCardLabel').innerText =
-                `🎟 የካርቴላ ቁጥር፦ ${String(number).padStart(3, '0')}`;
             document.getElementById('cardPicker').classList.add('hidden');
             document.getElementById('gameArea').classList.remove('hidden');
             initGame();
@@ -387,20 +480,15 @@
             return 'O';
         }
 
-        function generateColumn(min, max) {
-            let nums = [];
-            while (nums.length < 5) {
-                let r = Math.floor(seededRandom() * (max - min + 1)) + min;
-                if (!nums.includes(r)) nums.push(r);
-            }
-            return nums;
-        }
-
         function initGame() {
             clearInterval(callInterval);
             calledNumbers = [];
-            markedCells = Array(25).fill(false);
-            markedCells[12] = true;
+            boardsState = {};
+
+            selectedCards.forEach(cardNum => {
+                boardsState[cardNum] = createBoardForCard(cardNum);
+            });
+
             document.getElementById('currentCall').innerText = '--';
             document.getElementById('historyBalls').innerHTML = '';
             document.getElementById('message').innerText = 'ጨዋታው ተጀምሯል! የተጠሩ ቁጥሮችን ይንኩ።';
@@ -411,52 +499,66 @@
                 [allPool[i], allPool[j]] = [allPool[j], allPool[i]];
             }
 
-            boardSeed = selectedCardNumber || 1;
-            const cols = [
-                generateColumn(1, 15),
-                generateColumn(16, 30),
-                generateColumn(31, 45),
-                generateColumn(46, 60),
-                generateColumn(61, 75)
-            ];
-
-            boardNumbers = [];
-            for (let row = 0; row < 5; row++) {
-                for (let col = 0; col < 5; col++) {
-                    boardNumbers.push(cols[col][row]);
-                }
-            }
-
-            renderBoard();
+            renderAllBoards();
             startCalling();
         }
 
-        function renderBoard() {
-            const grid = document.getElementById('bingoGrid');
-            grid.innerHTML = '';
-            for (let i = 0; i < 25; i++) {
-                const cell = document.createElement('div');
-                cell.className = 'cell';
-                if (i === 12) {
-                    cell.classList.add('free', 'marked');
-                    cell.innerText = 'RICH\nFREE';
-                } else {
-                    cell.innerText = boardNumbers[i];
-                    if (markedCells[i]) cell.classList.add('marked');
-                    cell.onclick = () => toggleCell(i);
+        function renderAllBoards() {
+            const container = document.getElementById('boardsContainer');
+            container.innerHTML = '';
+
+            selectedCards.forEach(cardNum => {
+                const state = boardsState[cardNum];
+                const fmt = String(cardNum).padStart(3, '0');
+
+                const boardDiv = document.createElement('div');
+                boardDiv.className = 'bingo-board';
+
+                boardDiv.innerHTML = `
+                    <div class="board-top-bar">
+                        <span class="board-badge">🎟 ካርቴላ #${fmt}</span>
+                        <button type="button" class="board-bingo-btn" onclick="checkBingo(${cardNum})">🏆 BINGO (#${fmt})</button>
+                    </div>
+                    <div class="bingo-header">
+                        <div class="letter">B</div>
+                        <div class="letter">I</div>
+                        <div class="letter">N</div>
+                        <div class="letter">G</div>
+                        <div class="letter">O</div>
+                    </div>
+                `;
+
+                const grid = document.createElement('div');
+                grid.className = 'grid';
+
+                for (let i = 0; i < 25; i++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    if (i === 12) {
+                        cell.classList.add('free', 'marked');
+                        cell.innerText = 'RICH\nFREE';
+                    } else {
+                        cell.innerText = state.numbers[i];
+                        if (state.marked[i]) cell.classList.add('marked');
+                        cell.onclick = () => toggleCell(cardNum, i);
+                    }
+                    grid.appendChild(cell);
                 }
-                grid.appendChild(cell);
-            }
+
+                boardDiv.appendChild(grid);
+                container.appendChild(boardDiv);
+            });
         }
 
-        function toggleCell(index) {
-            const num = boardNumbers[index];
+        function toggleCell(cardNum, index) {
+            const state = boardsState[cardNum];
+            const num = state.numbers[index];
             if (!calledNumbers.includes(num)) {
                 document.getElementById('message').innerText = `⚠️ ቁጥር ${num} ገና አልተጠራም!`;
                 return;
             }
-            markedCells[index] = !markedCells[index];
-            renderBoard();
+            state.marked[index] = !state.marked[index];
+            renderAllBoards();
         }
 
         function startCalling() {
@@ -480,23 +582,25 @@
             historyDiv.innerHTML = recent.map(n => `<div class="mini-ball">${n}</div>`).join('');
         }
 
-        function checkBingo() {
+        function checkBingo(cardNum) {
+            const state = boardsState[cardNum];
+            const fmt = String(cardNum).padStart(3, '0');
             const winPatterns = [
                 [0,1,2,3,4], [5,6,7,8,9], [10,11,12,13,14], [15,16,17,18,19], [20,21,22,23,24],
                 [0,5,10,15,20], [1,6,11,16,21], [2,7,12,17,22], [3,8,13,18,23], [4,9,14,19,24],
                 [0,6,12,18,24], [4,8,12,16,20]
             ];
 
-            const hasWon = winPatterns.some(pattern => pattern.every(idx => markedCells[idx]));
+            const hasWon = winPatterns.some(pattern => pattern.every(idx => state.marked[idx]));
 
             if (hasWon) {
                 clearInterval(callInterval);
-                document.getElementById('message').innerText = '🎉 እንኳን ደስ አለዎት! RICH BINGO አሸንፈዋል! 🎉';
+                document.getElementById('message').innerText = `🎉 እንኳን ደስ አለዎት! በካርቴላ #${fmt} RICH BINGO አሸንፈዋል! 🎉`;
                 if (tg.sendData) {
-                    tg.sendData(JSON.stringify({ status: 'won', card: selectedCardNumber, calls: calledNumbers.length }));
+                    tg.sendData(JSON.stringify({ status: 'won', card: cardNum, calls: calledNumbers.length }));
                 }
             } else {
-                document.getElementById('message').innerText = '❌ ገና አልዘጉም! ሙሉ መስመር መሙላትዎን ያረጋግጡ።';
+                document.getElementById('message').innerText = `❌ ካርቴላ #${fmt} ገና አልዘጋም! ሙሉ መስመር መሙላትዎን ያረጋግጡ።`;
             }
         }
 

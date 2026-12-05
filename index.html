@@ -58,6 +58,33 @@
             cursor: pointer;
         }
 
+        /* Birr & Pool Info Bar */
+        .birr-summary-bar {
+            width: 100%;
+            max-width: 390px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .birr-card {
+            background: #172033;
+            border: 1px solid var(--dark-gold);
+            border-radius: 12px;
+            padding: 8px 10px;
+            text-align: center;
+        }
+        .birr-label {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+        .birr-value {
+            font-size: 17px;
+            font-weight: 900;
+            color: var(--gold);
+            margin-top: 2px;
+        }
+
         /* BINGO Winner Banner + Verification */
         .bingo-winner-banner {
             width: 100%;
@@ -84,6 +111,16 @@
             font-size: 15px;
             font-weight: bold;
             color: #ffffff;
+        }
+        .winner-highlight-box {
+            margin-top: 10px;
+            background: rgba(255, 215, 0, 0.18);
+            border: 1px solid var(--gold);
+            border-radius: 10px;
+            padding: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #fef08a;
         }
         .verify-box {
             margin-top: 10px;
@@ -194,6 +231,16 @@
             padding: 14px;
             margin: 6px 0 18px;
             text-align: center;
+        }
+        .cost-banner {
+            background: rgba(255, 215, 0, 0.12);
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            border-radius: 10px;
+            padding: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            margin-top: 8px;
         }
         .slots-row {
             display: grid;
@@ -412,9 +459,21 @@
         <h1>👑 RICH BINGO 👑</h1>
     </header>
 
+    <div class="birr-summary-bar">
+        <div class="birr-card">
+            <div class="birr-label">1 ካርቴላ ዋጋ</div>
+            <div class="birr-value">10 ብር</div>
+        </div>
+        <div class="birr-card">
+            <div class="birr-label">የዙሩ ጠቅላላ ገንዳ</div>
+            <div class="birr-value" id="roundPoolBirr">0 ብር</div>
+        </div>
+    </div>
+
     <section class="bingo-winner-banner hidden" id="bingoWinnerBanner">
         <div class="bingo-big-word">🏆 BINGO! 🏆</div>
         <div class="bingo-sub-text" id="bingoWinnerSubText">ጨዋታው ተዘግቷል!</div>
+        <div class="winner-highlight-box" id="winnerDetailsBox"></div>
         <div class="verify-box hidden" id="bingoVerifyBox"></div>
     </section>
 
@@ -439,10 +498,10 @@
         <div class="history-balls" id="historyBalls"></div>
     </div>
 
-    <div id="message">ከ 001 እስከ 500 እስከ 3 ካርቴላ ይምረጡ።</div>
+    <div id="message">1 ካርቴላ = 10 ብር | ከ 001 እስከ 500 እስከ 3 ካርቴላ ይምረጡ።</div>
 
     <section class="picker" id="cardPicker">
-        <h2 style="color:var(--gold);margin:0 0 4px;">🎟 ካርቴላ ምረጥ (እስከ 3)</h2>
+        <h2 style="color:var(--gold);margin:0 0 4px;">🎟 ካርቴላ ምረጥ (1 ካርቴላ = 10 ብር)</h2>
         <div style="color:#94a3b8;font-size:12px;">ቁጥሮችን በመንካት እስከ 3 ካርቴላ ይምረጡ</div>
 
         <div class="slots-row" id="slotsRow">
@@ -451,14 +510,18 @@
             <div class="slot-box" id="slot2">3ኛ ካርቴላ: ---</div>
         </div>
 
-        <div class="picker-top-row">
+        <div class="cost-banner" id="mySelectionCost">
+            የመረጡት ብር፦ 0 ብር (0 ካርቴላ × 10 ብር)
+        </div>
+
+        <div class="picker-top-row" style="margin-top:10px;">
             <input id="cardNumberInput" type="number" min="1" max="500" inputmode="numeric" placeholder="ቁጥር ይጻፉ (001-500)">
             <button type="button" class="add-btn" onclick="addFromInput()">+ ጨምር</button>
         </div>
 
         <div class="cartela-grid" id="cartelaGrid001to500"></div>
 
-        <button type="button" class="open-card-btn" onclick="confirmAndJoinGame()">የተመረጡትን ካርቴላዎች ክፈት</button>
+        <button type="button" class="open-card-btn" id="openCardsBtn" onclick="confirmAndJoinGame()">ክፈት (0 ብር)</button>
     </section>
 
     <div id="gameArea" class="hidden" style="width:100%;max-width:390px;display:flex;flex-direction:column;align-items:center;">
@@ -475,6 +538,7 @@
 
         const DB_URL = "https://reche-bingo-default-rtdb.firebaseio.com";
         const ADMIN_PIN = "1234";
+        const CARD_PRICE_BIRR = 10;
         const MAX_CARDS = 3;
         const CALL_INTERVAL_MS = 4000;
 
@@ -493,6 +557,12 @@
             { name: "ተቃራኒ ሰያፍ መስመር (Diagonal ↙)", cells: [4,8,12,16,20] }
         ];
 
+        let playerName = "ተጫዋች";
+        if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            const u = tg.initDataUnsafe.user;
+            playerName = u.first_name || (u.username ? "@" + u.username : "ተጫዋች");
+        }
+
         let isAdminUnlocked = false;
         let selectedCards = [];
         let lockedCards = {};
@@ -504,6 +574,9 @@
             pool: [],
             lastCallTime: Date.now(),
             winner: null,
+            winnerCard: null,
+            winnerPlayer: null,
+            winnerPrizeBirr: 0,
             verification: null
         };
         let boardSeed = 1;
@@ -512,12 +585,35 @@
         let lastRenderedWinner = "";
         let lastLockedSnapshot = "";
 
-        function showBingoBanner(winnerLabel, verificationObj) {
+        function getTotalPoolBirr() {
+            const count = Object.keys(lockedCards || {}).length;
+            return count * CARD_PRICE_BIRR;
+        }
+
+        function updateBirrDisplays() {
+            const myBirr = selectedCards.length * CARD_PRICE_BIRR;
+            document.getElementById('mySelectionCost').textContent =
+                "የመረጡት ብር፦ " + myBirr + " ብር (" + selectedCards.length + " ካርቴላ × " + CARD_PRICE_BIRR + " ብር)";
+            document.getElementById('openCardsBtn').textContent =
+                "የተመረጡትን ካርቴላዎች ክፈት (" + myBirr + " ብር)";
+            document.getElementById('roundPoolBirr').textContent =
+                getTotalPoolBirr() + " ብር";
+        }
+
+        function showBingoBanner(winnerLabel, verificationObj, winnerCardNum, winnerName, prizeBirr) {
             const banner = document.getElementById('bingoWinnerBanner');
             const sub = document.getElementById('bingoWinnerSubText');
+            const detailsBox = document.getElementById('winnerDetailsBox');
             const verifyBox = document.getElementById('bingoVerifyBox');
 
-            sub.textContent = "🎉 " + winnerLabel + " ጨዋታውን ዘግቷል! BINGO! 🎉";
+            const cardFmt = winnerCardNum ? ("#" + String(winnerCardNum).padStart(3, '0')) : winnerLabel;
+            const pName = winnerName || playerName;
+            const prize = prizeBirr || getTotalPoolBirr();
+
+            sub.textContent = "🎉 BINGO! " + winnerLabel + " ጨዋታውን ዘግቷል! 🎉";
+            detailsBox.innerHTML =
+                "👤 አሸናፊ፦ " + pName + " | 🎟 ቁጥር፦ " + cardFmt + "<br>" +
+                "💰 የዙሩ ሽልማት / ገንዳ፦ " + prize + " ብር";
 
             if (verificationObj && verificationObj.lineName) {
                 const pills = (verificationObj.matchedLabels || []).map(function(lbl) {
@@ -597,9 +693,13 @@
                     pool: Array.isArray(data.pool) ? data.pool : [],
                     lastCallTime: data.lastCallTime || now,
                     winner: data.winner || null,
+                    winnerCard: data.winnerCard || null,
+                    winnerPlayer: data.winnerPlayer || null,
+                    winnerPrizeBirr: data.winnerPrizeBirr || 0,
                     verification: data.verification || null
                 };
                 lockedCards = (data.lockedCards && typeof data.lockedCards === "object") ? data.lockedCards : {};
+                updateBirrDisplays();
 
                 const currentWinnerStr = liveGame.winner || "";
                 const currentLockedStr = JSON.stringify(lockedCards);
@@ -659,6 +759,9 @@
                 pool: buildShuffledPool(),
                 lastCallTime: Date.now(),
                 winner: null,
+                winnerCard: null,
+                winnerPlayer: null,
+                winnerPrizeBirr: 0,
                 verification: null,
                 lockedCards: {}
             };
@@ -712,7 +815,13 @@
             }
 
             if (liveGame.winner) {
-                showBingoBanner(liveGame.winner, liveGame.verification);
+                showBingoBanner(
+                    liveGame.winner,
+                    liveGame.verification,
+                    liveGame.winnerCard,
+                    liveGame.winnerPlayer,
+                    liveGame.winnerPrizeBirr
+                );
                 document.getElementById('message').innerText =
                     "🏆 BINGO! " + liveGame.winner + " ተረጋግጧል!";
             } else {
@@ -815,6 +924,7 @@
                     slot.onclick = null;
                 }
             }
+            updateBirrDisplays();
             syncLockedButtonsOnly();
         }
 
@@ -829,7 +939,9 @@
                 if (!boardsState[c]) {
                     boardsState[c] = createBoardForCard(c);
                 }
+                lockedCards[String(c)] = true;
             }
+            updateBirrDisplays();
 
             document.getElementById('cardPicker').classList.add('hidden');
             document.getElementById('gameArea').classList.remove('hidden');
@@ -911,7 +1023,7 @@
 
                 const badge = document.createElement('span');
                 badge.className = 'board-badge';
-                badge.textContent = '🎟 ካርቴላ #' + fmt;
+                badge.textContent = '🎟 ካርቴላ #' + fmt + ' (10 ብር)';
 
                 const bingoBtn = document.createElement('button');
                 bingoBtn.type = 'button';
@@ -1001,15 +1113,19 @@
             const verifiedInfo = verifyBoardWinningLine(state);
 
             if (verifiedInfo) {
-                const winnerText = "ካርቴላ #" + fmt;
-                showBingoBanner(winnerText, verifiedInfo);
+                const winnerText = "ካርቴላ #" + fmt + " (" + playerName + ")";
+                const prizeBirr = getTotalPoolBirr();
+                showBingoBanner(winnerText, verifiedInfo, cardNum, playerName, prizeBirr);
                 document.getElementById('message').innerText =
-                    "🏆 BINGO! " + winnerText + " (" + verifiedInfo.lineName + ") ተረጋግጧል!";
+                    "🏆 BINGO! " + winnerText + " | ሽልማት፦ " + prizeBirr + " ብር!";
                 await fetch(DB_URL + "/live_bingo_247.json", {
                     method: "PATCH",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                         winner: winnerText,
+                        winnerCard: cardNum,
+                        winnerPlayer: playerName,
+                        winnerPrizeBirr: prizeBirr,
                         verification: verifiedInfo,
                         lastCallTime: Date.now()
                     })
@@ -1021,6 +1137,7 @@
         }
 
         buildCartelaGrid();
+        updateBirrDisplays();
         fetchLiveState();
         setInterval(fetchLiveState, 3500);
     </script>

@@ -61,16 +61,6 @@
             font-weight: bold;
             cursor: pointer;
         }
-        .chip-btn.deposit {
-            background: rgba(2, 132, 199, 0.22);
-            color: #7dd3fc;
-            border-color: #38bdf8;
-        }
-        .chip-btn.withdraw {
-            background: rgba(16, 185, 129, 0.2);
-            color: #6ee7b7;
-            border-color: var(--emerald);
-        }
 
         /* Player Wallet & Game Stats */
         .wallet-card {
@@ -743,7 +733,10 @@
 
     <script>
         const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-        if (tg) tg.expand();
+        if (tg) {
+            tg.ready();
+            tg.expand();
+        }
 
         const DB_URL = "https://reche-bingo-default-rtdb.firebaseio.com";
         const ADMIN_PIN = "1234";
@@ -752,7 +745,7 @@
         const MAX_CARDS = 3;
         const CALL_INTERVAL_MS = 4000;
 
-        // የአስተዳዳሪ መቀበያ መረጃዎች
+        // የአስተዳዳሪ መቀበያ መረጃዎች (የራስዎን ያስገቡ)
         const TELEBIRR_PHONE = "09XXXXXXXX";
         const TELEBIRR_RECEIVER_NAME = "Rich Bingo Telebirr";
         const CBE_ACCOUNT = "1000XXXXXXXXX";
@@ -773,12 +766,19 @@
             { name: "ተቃራኒ ሰያፍ መስመር (Diagonal ↙)", cells: [4,8,12,16,20] }
         ];
 
+        // ከTelegram ወይም ከLocal Storage የተጠቃሚ መረጃ
+        let rawTgId = null;
         let playerId = "guest_player";
         let playerName = "ተጫዋች";
+
         if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
             const u = tg.initDataUnsafe.user;
-            playerId = u.id ? ("tg_" + u.id) : playerId;
-            playerName = u.first_name || (u.username ? "@" + u.username : "ተጫዋች");
+            if (u.id) {
+                rawTgId = String(u.id);
+                playerId = "tg_" + rawTgId;
+            }
+            const full = ((u.first_name || "") + " " + (u.last_name || "")).trim();
+            playerName = full || (u.username ? "@" + u.username : "ተጫዋች");
         } else {
             let savedLocalId = localStorage.getItem("rich_bingo_player_id");
             if (!savedLocalId) {
@@ -821,6 +821,12 @@
         let lastRenderedWinner = "";
         let lastLockedSnapshot = "";
 
+        function extractBalance(val) {
+            if (typeof val === "number") return Number(val) || 0;
+            if (val && typeof val.balance === "number") return Number(val.balance) || 0;
+            return 0;
+        }
+
         function toggleVoiceCaller() {
             voiceEnabled = !voiceEnabled;
             document.getElementById("voiceToggleBtn").textContent =
@@ -838,30 +844,56 @@
             } catch (e) {}
         }
 
+        // ከTelegram Bot `users/{rawTgId}` እና ከ `live_bingo_247/wallets/{playerId}` ሂሳብ ማንበብ
         async function loadPlayerWallet() {
             try {
-                const res = await fetch(DB_URL + "/live_bingo_247/wallets/" + playerId + ".json?t=" + Date.now());
-                if (!res.ok) return;
-                const val = await res.json();
-                if (typeof val === "number") {
-                    playerBalance = val;
-                } else if (val && typeof val.balance === "number") {
-                    playerBalance = val.balance;
-                } else {
-                    playerBalance = 0;
+                let bal = null;
+                if (rawTgId) {
+                    const uRes = await fetch(DB_URL + "/users/" + rawTgId + ".json?t=" + Date.now());
+                    if (uRes.ok) {
+                        const uVal = await uRes.json();
+                        if (uVal && typeof uVal.balance === "number") {
+                            bal = Number(uVal.balance);
+                        }
+                    }
                 }
+                if (bal === null) {
+                    const wRes = await fetch(DB_URL + "/live_bingo_247/wallets/" + playerId + ".json?t=" + Date.now());
+                    if (wRes.ok) {
+                        bal = extractBalance(await wRes.json());
+                    }
+                }
+                playerBalance = Math.max(0, Math.round(bal || 0));
                 renderWalletUI();
+                updateBirrDisplays();
             } catch (e) {}
         }
 
+        // ቀሪ ሂሳብን በሁለቱም ቦታ ማዘመን (ከቦቱ ጋር እንዲጣጣም)
         async function savePlayerWallet(newBal) {
             playerBalance = Math.max(0, Math.round(newBal));
             renderWalletUI();
-            await fetch(DB_URL + "/live_bingo_247/wallets/" + playerId + ".json", {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ player: playerName, balance: playerBalance })
-            }).catch(function() {});
+            updateBirrDisplays();
+
+            const requests = [
+                fetch(DB_URL + "/live_bingo_247/wallets/" + playerId + ".json", {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ player: playerName, balance: playerBalance })
+                }).catch(function() {})
+            ];
+
+            if (rawTgId) {
+                requests.push(
+                    fetch(DB_URL + "/users/" + rawTgId + ".json", {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ name: playerName, balance: playerBalance })
+                    }).catch(function() {})
+                );
+            }
+
+            await Promise.all(requests);
         }
 
         function renderWalletUI() {
@@ -946,6 +978,7 @@
             const depKey = "dep_" + Date.now();
             const record = {
                 playerId: playerId,
+                rawTgId: rawTgId,
                 player: playerName,
                 method: selectedDepositMethod,
                 amountBirr: amt,
@@ -974,27 +1007,47 @@
             if (!dep || dep.status === "approved") return;
 
             const targetId = dep.playerId || playerId;
+            const targetRawId = dep.rawTgId || (targetId.startsWith("tg_") ? targetId.slice(3) : null);
             let currentTargetBal = 0;
+
             try {
-                const res = await fetch(DB_URL + "/live_bingo_247/wallets/" + targetId + ".json?t=" + Date.now());
-                const wData = await res.json();
-                if (typeof wData === "number") currentTargetBal = wData;
-                else if (wData && typeof wData.balance === "number") currentTargetBal = wData.balance;
+                if (targetRawId) {
+                    const uRes = await fetch(DB_URL + "/users/" + targetRawId + ".json?t=" + Date.now());
+                    const uData = await uRes.json();
+                    if (uData && typeof uData.balance === "number") currentTargetBal = uData.balance;
+                }
+                if (currentTargetBal === 0) {
+                    const res = await fetch(DB_URL + "/live_bingo_247/wallets/" + targetId + ".json?t=" + Date.now());
+                    const wData = await res.json();
+                    currentTargetBal = extractBalance(wData);
+                }
             } catch (e) {}
 
             const updatedBal = currentTargetBal + Number(dep.amountBirr || 0);
-            await fetch(DB_URL + "/live_bingo_247/wallets/" + targetId + ".json", {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ player: dep.player || "ተጫዋች", balance: updatedBal })
-            }).catch(function() {});
+            const writes = [
+                fetch(DB_URL + "/live_bingo_247/wallets/" + targetId + ".json", {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ player: dep.player || "ተጫዋች", balance: updatedBal })
+                }).catch(function() {}),
+                fetch(DB_URL + "/live_bingo_247/deposits/" + depKey + ".json", {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ status: "approved" })
+                }).catch(function() {})
+            ];
 
-            await fetch(DB_URL + "/live_bingo_247/deposits/" + depKey + ".json", {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ status: "approved" })
-            }).catch(function() {});
+            if (targetRawId) {
+                writes.push(
+                    fetch(DB_URL + "/users/" + targetRawId + ".json", {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ balance: updatedBal })
+                    }).catch(function() {})
+                );
+            }
 
+            await Promise.all(writes);
             await loadPlayerWallet();
             await fetchLiveState();
         }
@@ -1074,6 +1127,7 @@
             const wdKey = "wd_" + Date.now();
             const wdData = {
                 playerId: playerId,
+                rawTgId: rawTgId,
                 player: playerName,
                 method: selectedWithdrawMethod,
                 account: acc,
@@ -1239,13 +1293,9 @@
                 depositLogs = (data.deposits && typeof data.deposits === "object") ? data.deposits : {};
                 withdrawalLogs = (data.withdrawals && typeof data.withdrawals === "object") ? data.withdrawals : {};
 
-                if (data.wallets && data.wallets[playerId] !== undefined) {
-                    const wObj = data.wallets[playerId];
-                    playerBalance = (typeof wObj === "number") ? wObj : (wObj.balance || 0);
-                    renderWalletUI();
-                }
-
+                await loadPlayerWallet();
                 updateBirrDisplays();
+
                 if (isAdminUnlocked) {
                     renderAdminDepositsLog();
                     renderAdminWithdrawalsLog();
@@ -1493,6 +1543,7 @@
                 return;
             }
 
+            await loadPlayerWallet();
             const costBirr = selectedCards.length * CARD_PRICE_BIRR;
             if (playerBalance < costBirr) {
                 alert("ቀሪ ሂሳብዎ በቂ አይደለም! የሚያስፈልገው፦ " + costBirr + " ብር | ቀሪ ሂሳብዎ፦ " + playerBalance + " ብር። እባክዎ ገቢ (Deposit) ያድርጉ።");

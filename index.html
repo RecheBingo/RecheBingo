@@ -240,11 +240,11 @@
 <script>
   // ====== መሰረታዊ መቼቶች ======
   const DB_URL = "https://reche-bingo-default-rtdb.firebaseio.com";
-  const ADMIN_PIN = "093507";
+  const ADMIN_PIN = "1234";
   const CARD_PRICE = 10;
-  const TELEBIRR_PHONE = "092459663";
+  const TELEBIRR_PHONE = "0900000000";
   const TELEBIRR_NAME = "Demeke Neguse";
-  const CBE_ACCOUNT = "1000244697791";
+  const CBE_ACCOUNT = "1000000000000";
   const CBE_NAME = "Demeke Neguse";
   // ===========================
 
@@ -591,7 +591,7 @@
     await syncAll();
   }
 
-  function renderAdmin(093507) {
+  function renderAdmin() {
     const depEl = document.getElementById("adminDepList");
     const dKeys = Object.keys(depositsData).reverse();
     depEl.innerHTML = dKeys.length ? dKeys.map(k => {

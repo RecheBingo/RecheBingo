@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Online Bingo</title>
+  <title>Reche Bingo</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -51,6 +51,11 @@
     .btn-red { background: var(--red); }
     .btn-blue { background: var(--blue); }
     .btn-dark { background: #1e293b; border: 1px solid var(--border); }
+    .brand-banner {
+      font-weight: 900;
+      font-size: 18px;
+      color: var(--gold-light);
+    }
     .called-box {
       text-align: center;
       background: #0b1324;
@@ -137,8 +142,12 @@
 </head>
 <body>
 
-  <!-- 1. Wallet & Player Bar -->
-  <div class="card">
+  <!-- 1. Brand & Wallet Bar -->
+  <div class="card gold-border">
+    <div class="row" style="margin-bottom:8px;">
+      <div class="brand-banner">🎲 RECHE BINGO</div>
+      <span class="small" id="roundLabel">ዙር #1</span>
+    </div>
     <div class="row">
       <div>
         <div style="font-weight:800; font-size:15px;" id="playerName">ተጫዋች</div>
@@ -192,7 +201,7 @@
   <!-- 4. Admin Panel -->
   <div id="adminPanel" class="card gold-border hidden">
     <div class="row" style="margin-bottom:8px;">
-      <div style="font-weight:800; color:var(--gold-light);">🛠 የጨዋታ መቆጣጠሪያ (Admin)</div>
+      <div style="font-weight:800; color:var(--gold-light);">🛠 Reche Bingo Admin</div>
       <button class="btn btn-dark" style="width:auto; padding:5px 10px;" onclick="closeAdmin()">ዝጋ</button>
     </div>
     <div class="row" style="margin-bottom:8px;">
@@ -206,13 +215,13 @@
   </div>
 
   <!-- 5. Live Game & Called Number -->
-  <div class="card gold-border">
+  <div class="card">
     <div class="row" style="margin-bottom:8px;">
-      <span style="font-weight:800; color:var(--gold-light);" id="roundLabel">ዙር #1</span>
+      <span style="font-weight:800; color:var(--gold-light);">📢 የተጠራ ቁጥር</span>
       <span class="small" id="calledCountLabel">0 / 75 ተጠርተዋል</span>
     </div>
     <div class="called-box">
-      <div class="small">የተጠራ ቁጥር</div>
+      <div class="small">የአሁኑ ቁጥር</div>
       <div class="called-num" id="currentCalled">--</div>
       <div class="small" id="recentNumbers" style="margin-top:6px;">የቅርብ ጊዜ: --</div>
     </div>
@@ -266,7 +275,7 @@
   let selectedCardNums = [];
   let myBoughtCardNum = null;
   let myBoardNumbers = [];
-  let markedCells = new Set([12]); // Center FREE space
+  let markedCells = new Set([12]);
   let depositsData = {};
   let withdrawsData = {};
 
@@ -639,7 +648,7 @@
       document.getElementById("recentNumbers").textContent = "የቅርብ ጊዜ: " + (calledArr.slice(-6).reverse().join(", ") || "--");
 
       buildCardPicker();
-      if (isAdmin) renderAdmin();
+      if (adminOpen) renderAdmin();
       await loadUserBalance();
     } catch (e) {}
   }

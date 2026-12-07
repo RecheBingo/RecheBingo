@@ -22,6 +22,14 @@
       background-color: #ffffff;
       color: #111827;
     }
+    .admin-box {
+      border: 2px solid #111827;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+      background-color: #f9fafb;
+      color: #111827;
+    }
     h1, h2, h3, p {
       margin-top: 0;
       color: #111827;
@@ -102,8 +110,17 @@
 <body>
   <div class="card-box">
     <h2>🎲 Reche Bingo</h2>
-    <p id="player-info">ተጫዋች፦ እንግዳ | ቀሪ ሂሳብ፦ 0 ብር</p>
+    <p id="player-info">መለያ፦ አድሚን | ቀሪ ሂሳብ፦ 0 ብር</p>
     <p>ህግ፦ 1 ካርቴላ = 10 ብር (እስከ 3 ካርቴላ በአንድ ዙር) | 50% አሸናፊ ሽልማት</p>
+  </div>
+
+  <div id="admin-panel" class="admin-box" style="display:none;">
+    <h3>🛡️ የአድሚን ቁጥጥር (Admin Panel)</h3>
+    <input id="target-uid" type="number" placeholder="የተጫዋች Telegram ID (ለምሳሌ 7253155766)" />
+    <input id="target-amount" type="number" placeholder="የብር መጠን (ለምሳሌ 50)" />
+    <button class="action-btn" onclick="adminAddBalance()">+ Balance ጨምር</button>
+    <button class="secondary-btn" onclick="adminSetBalance()">Balance አስተካክል</button>
+    <p id="admin-msg" style="margin-top:8px; font-weight:600;"></p>
   </div>
 
   <div class="card-box">
@@ -126,16 +143,20 @@
 
   <script>
     const DB_URL = "https://reche-bingo-default-rtdb.firebaseio.com";
+    const ADMIN_ID = 7253155766;
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 
     let currentUserId = null;
-    let currentUserName = "እንግዳ";
+    let currentUserName = "አድሚን";
     let currentBalance = 0;
+    let isAdmin = false;
 
     function renderPlayerInfo() {
+      const roleLabel = isAdmin ? "አድሚን" : "ተጫዋች";
       const idText = currentUserId ? ` (ID: ${currentUserId})` : "";
       document.getElementById("player-info").textContent =
-        `ተጫዋች፦ ${currentUserName}${idText} | ቀሪ ሂሳብ፦ ${currentBalance} ብር`;
+        `${roleLabel}፦ ${currentUserName}${idText} | ቀሪ ሂሳብ፦ ${currentBalance} ብር`;
+      document.getElementById("admin-panel").style.display = isAdmin ? "block" : "none";
     }
 
     async function loadUserBalanceFromDB(userId, fullName) {
@@ -163,11 +184,56 @@
       tg.expand();
       const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
       if (user) {
-        currentUserId = user.id;
-        currentUserName = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || "ተጫዋች";
+        currentUserId = Number(user.id);
+        isAdmin = (currentUserId === ADMIN_ID);
+        currentUserName = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || (isAdmin ? "አድሚን" : "ተጫዋች");
         renderPlayerInfo();
         loadUserBalanceFromDB(currentUserId, currentUserName);
       }
+    }
+
+    async function adminAddBalance() {
+      if (!isAdmin) return;
+      const uid = Number(document.getElementById("target-uid").value.trim());
+      const amt = Math.round(Number(document.getElementById("target-amount").value.trim()));
+      if (!uid || isNaN(amt)) {
+        document.getElementById("admin-msg").textContent = "እባክዎ ትክክለኛ ID እና የብር መጠን ያስገቡ።";
+        return;
+      }
+      const res = await fetch(`${DB_URL}/users/${uid}.json`);
+      const data = await res.json();
+      const oldBal = (data && typeof data.balance === "number") ? Math.max(0, Math.round(data.balance)) : 0;
+      const newBal = Math.max(0, oldBal + amt);
+      await fetch(`${DB_URL}/users/${uid}.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ balance: newBal })
+      });
+      if (uid === currentUserId) {
+        currentBalance = newBal;
+        renderPlayerInfo();
+      }
+      document.getElementById("admin-msg").textContent = `✅ ለ ID ${uid} +${amt} ብር ተጨምሯል። አዲስ Balance፦ ${newBal} ብር`;
+    }
+
+    async function adminSetBalance() {
+      if (!isAdmin) return;
+      const uid = Number(document.getElementById("target-uid").value.trim());
+      const amt = Math.max(0, Math.round(Number(document.getElementById("target-amount").value.trim())));
+      if (!uid || isNaN(amt)) {
+        document.getElementById("admin-msg").textContent = "እባክዎ ትክክለኛ ID እና የብር መጠን ያስገቡ።";
+        return;
+      }
+      await fetch(`${DB_URL}/users/${uid}.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ balance: amt })
+      });
+      if (uid === currentUserId) {
+        currentBalance = amt;
+        renderPlayerInfo();
+      }
+      document.getElementById("admin-msg").textContent = `✅ የ ID ${uid} Balance ወደ ${amt} ብር ተስተካክሏል።`;
     }
 
     const selectedCards = new Set();

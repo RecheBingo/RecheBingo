@@ -121,7 +121,7 @@
   <div class="card-box">
     <h2>🎲 Reche Bingo</h2>
     <p id="player-info">መለያ፦ አድሚን | ቀሪ ሂሳብ፦ 0 ብር</p>
-    <p>ህግ፦ 1 ካርቴላ = 10 ብር (እስከ 3 ካርቴላ በአንድ ዙር) | 50% አሸናፊ ሽልማት</p>
+    <p id="stake-info">ህግ፦ 1 ካርቴላ = 10 ብር (እስከ 3 ካርቴላ በአንድ ዙር) | 50% አሸናፊ ሽልማት | የተመረጠ ክፍያ፦ 0 ብር</p>
   </div>
 
   <div id="admin-panel" class="admin-box" style="display:none;">
@@ -165,7 +165,21 @@
     let currentBalance = 0;
     let isAdmin = false;
     let roundClosed = false;
+    let stakePaidForRound = false;
+    let currentRoundStake = 0;
     const calledNumbers = new Set();
+    const selectedCards = new Set();
+
+    function getStakeAmount() {
+      const count = selectedCards.size > 0 ? selectedCards.size : 1;
+      return count * CARD_PRICE;
+    }
+
+    function updateStakeText() {
+      const previewStake = selectedCards.size * CARD_PRICE;
+      document.getElementById("stake-info").textContent =
+        `ህግ፦ 1 ካርቴላ = 10 ብር (እስከ 3 ካርቴላ በአንድ ዙር) | 50% አሸናፊ ሽልማት | የተመረጠ ክፍያ፦ ${previewStake} ብር`;
+    }
 
     function renderPlayerInfo() {
       const roleLabel = isAdmin ? "አድሚን" : "ተጫዋች";
@@ -173,6 +187,7 @@
       document.getElementById("player-info").textContent =
         `${roleLabel}፦ ${currentUserName}${idText} | ቀሪ ሂሳብ፦ ${currentBalance} ብር`;
       document.getElementById("admin-panel").style.display = isAdmin ? "block" : "none";
+      updateStakeText();
     }
 
     async function loadUserBalanceFromDB(userId, fullName) {
@@ -252,7 +267,6 @@
       document.getElementById("admin-msg").textContent = `✅ የ ID ${uid} Balance ወደ ${amt} ብር ተስተካክሏል።`;
     }
 
-    const selectedCards = new Set();
     const selectorEl = document.getElementById("card-selector");
     for (let i = 1; i <= 500; i++) {
       const label = String(i).padStart(2, "0");
@@ -261,7 +275,7 @@
       btn.className = "card-num-btn";
       btn.textContent = label;
       btn.onclick = () => {
-        if (roundClosed) return;
+        if (roundClosed || stakePaidForRound) return;
         if (selectedCards.has(i)) {
           selectedCards.delete(i);
           btn.classList.remove("selected");
@@ -273,6 +287,7 @@
           selectedCards.add(i);
           btn.classList.add("selected");
         }
+        updateStakeText();
         generateBoard(i);
       };
       selectorEl.appendChild(btn);
@@ -344,8 +359,7 @@
         return;
       }
 
-      const cardsCount = Math.max(1, selectedCards.size);
-      const pot = cardsCount * CARD_PRICE;
+      const pot = currentRoundStake > 0 ? currentRoundStake : getStakeAmount();
       const prize = Math.round(pot * 0.5);
 
       roundClosed = true;
@@ -376,22 +390,36 @@
           console.error("Failed to save bingo win:", err);
         }
       }
-
-      if (tg && typeof tg.sendData === "function") {
-        try {
-          tg.sendData(JSON.stringify({
-            event: "bingo_closed",
-            status: "Good Bingo",
-            userId: currentUserId,
-            name: currentUserName,
-            prize: prize
-          }));
-        } catch (e) {}
-      }
     }
 
-    function callNextNumber() {
+    async function callNextNumber() {
       if (roundClosed) return;
+      const resBox = document.getElementById("bingo-result");
+
+      if (!stakePaidForRound) {
+        const stake = getStakeAmount();
+        if (currentBalance < stake) {
+          resBox.style.display = "block";
+          resBox.textContent = `❌ በቂ ቀሪ ሂሳብ የለዎትም። ለዚህ ዙር ${stake} ብር ያስፈልጋል (ቀሪ ሂሳብ፦ ${currentBalance} ብር)።`;
+          return;
+        }
+        stakePaidForRound = true;
+        currentRoundStake = stake;
+        currentBalance = Math.max(0, currentBalance - stake);
+        renderPlayerInfo();
+        if (currentUserId) {
+          try {
+            await fetch(`${DB_URL}/users/${currentUserId}.json`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ balance: currentBalance })
+            });
+          } catch (err) {
+            console.error("Failed to deduct card stake:", err);
+          }
+        }
+      }
+
       let num;
       if (calledNumbers.size >= 75) calledNumbers.clear();
       do {
@@ -403,6 +431,8 @@
 
     function resetBoard() {
       roundClosed = false;
+      stakePaidForRound = false;
+      currentRoundStake = 0;
       calledNumbers.clear();
       selectedCards.clear();
       document.querySelectorAll(".card-num-btn").forEach(b => b.classList.remove("selected"));
@@ -410,6 +440,7 @@
       const resBox = document.getElementById("bingo-result");
       resBox.style.display = "none";
       resBox.textContent = "";
+      updateStakeText();
       generateBoard(1);
     }
 

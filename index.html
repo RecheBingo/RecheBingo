@@ -9,251 +9,346 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 16px;
-      font-family: system-ui, -apple-system, sans-serif;
-      background-color: #ffffff;
-      color: #111827;
-    }
-    .card-box {
-      border: 1px solid #d1d5db;
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 14px;
-      background-color: #ffffff;
-      color: #111827;
-    }
-    .single-bingo-card {
-      border: 1px solid #9ca3af;
-      border-radius: 10px;
-      padding: 10px;
-      margin-top: 10px;
-      background-color: #ffffff;
-      color: #111827;
-    }
-    .admin-box {
-      border: 2px solid #111827;
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 14px;
-      background-color: #f9fafb;
-      color: #111827;
-    }
-    .win-banner {
-      border: 2px solid #111827;
-      border-radius: 10px;
       padding: 12px;
-      margin-top: 14px;
-      background-color: #f3f4f6;
-      color: #111827;
-      font-weight: bold;
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: #090c14;
+      color: #f9fafb;
     }
-    .timer-banner {
-      border: 1px solid #9ca3af;
-      border-radius: 10px;
-      padding: 10px;
-      margin: 8px 0 10px 0;
-      background-color: #f9fafb;
-      color: #111827;
-      font-weight: bold;
+    .top-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: #121826;
+      border: 1px solid #263147;
+      border-radius: 12px;
+      padding: 10px 8px;
+      margin-bottom: 10px;
+      text-align: center;
     }
-    .numbers-tracker {
-      border: 1px solid #d1d5db;
-      border-radius: 10px;
-      padding: 10px;
-      margin-top: 10px;
-      background-color: #f9fafb;
-      color: #111827;
+    .stat-label {
+      font-size: 11px;
+      color: #9ca3af;
+      margin-bottom: 2px;
+    }
+    .stat-val {
       font-size: 14px;
-    }
-    .color-legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 8px;
-      max-width: 100%;
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 10px;
-      border-radius: 6px;
-      border: 1px solid #d1d5db;
-      background: #ffffff;
-      max-width: 100%;
-    }
-    .swatch {
-      width: 14px;
-      height: 14px;
-      min-width: 14px;
-      border-radius: 4px;
-      display: inline-block;
-      border: 1px solid #374151;
-    }
-    .swatch-matched {
-      background-color: #16a34a;
-      border-color: #14532d;
-    }
-    .swatch-marked {
-      background-color: #111827;
-      border-color: #111827;
-    }
-    h1, h2, h3, p {
-      margin-top: 0;
-      color: #111827;
-    }
-    .bingo-header-5x5 {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
-      margin: 8px 0 4px 0;
-    }
-    .bingo-col-letter {
-      text-align: center;
       font-weight: 800;
-      padding: 6px 2px;
-      border-radius: 6px;
-      background-color: #111827;
-      color: #ffffff;
+      color: #f59e0b;
     }
-    .grid-5x5 {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
-      margin: 4px 0 0 0;
+    .stat-val.green { color: #22c55e; }
+    .stat-val.pink { color: #f472b6; }
+    .panel {
+      background: #121826;
+      border: 1px solid #263147;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
     }
-    .cell {
-      border: 1px solid #d1d5db;
-      border-radius: 8px;
-      padding: 10px 4px;
-      min-height: 38px;
-      text-align: center;
-      font-weight: bold;
-      background-color: #ffffff;
-      color: #374151;
-      cursor: pointer;
+    .admin-panel {
+      background: #171f33;
+      border: 1px solid #f59e0b;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
     }
-    .cell.unmatched-hidden {
-      visibility: hidden;
-      pointer-events: none;
+    h2, h3, p {
+      margin-top: 0;
+      color: #f9fafb;
     }
-    .cell.called-hit {
-      visibility: visible;
-      pointer-events: auto;
-      background-color: #dcfce7;
-      color: #14532d;
-      border: 2px solid #16a34a;
+    .sub-text {
+      color: #cbd5e1;
+      font-size: 13px;
     }
-    .cell.marked {
-      visibility: visible;
-      pointer-events: auto;
-      background-color: #111827;
-      color: #ffffff;
-      border: 2px solid #111827;
+    .timer-bar {
+      background: #1b2438;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 9px 10px;
+      margin: 8px 0;
+      font-weight: 700;
+      font-size: 13px;
+      color: #fde68a;
     }
     .selector-grid {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
-      max-height: 180px;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 5px;
+      max-height: 150px;
       overflow-y: auto;
-      margin: 10px 0;
+      margin: 8px 0;
     }
     .card-num-btn {
-      padding: 8px 4px;
-      border: 1px solid #9ca3af;
-      border-radius: 6px;
-      background: #ffffff;
-      color: #111827;
-      font-weight: 600;
+      padding: 7px 2px;
+      border-radius: 7px;
+      border: 1px solid #334155;
+      background: #0f1624;
+      color: #e2e8f0;
+      font-weight: 700;
+      font-size: 12px;
       cursor: pointer;
     }
     .card-num-btn.selected {
-      background: #111827;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #ffffff;
+      border-color: #fbbf24;
+    }
+    .game-split {
+      display: grid;
+      grid-template-columns: 1.1fr 1.9fr;
+      gap: 10px;
+      align-items: start;
+    }
+    .master-board {
+      background: #0f1624;
+      border: 1px solid #263147;
+      border-radius: 10px;
+      padding: 8px;
+    }
+    .mini-bingo-head {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 3px;
+      margin-bottom: 4px;
+    }
+    .mini-head-cell {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 0;
+      border-radius: 4px;
       color: #ffffff;
     }
-    button.action-btn {
-      padding: 10px 14px;
+    .c-b { background: #ef4444; }
+    .c-i { background: #eab308; color: #111827; }
+    .c-n { background: #22c55e; color: #111827; }
+    .c-g { background: #06b6d4; color: #111827; }
+    .c-o { background: #a855f7; }
+
+    .master-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 3px;
+    }
+    .master-cell {
+      font-size: 10px;
+      font-weight: 700;
+      text-align: center;
+      padding: 5px 1px;
+      border-radius: 4px;
+      background: #172033;
+      color: #94a3b8;
+    }
+    .master-cell.called {
+      background: #10b981;
+      color: #052e16;
+      font-weight: 800;
+    }
+    .cards-column {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bingo-card-shell {
+      background: #0f1624;
+      border: 1px solid #2b3852;
+      border-radius: 12px;
+      padding: 8px;
+    }
+    .card-top-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #e2e8f0;
+      margin-bottom: 6px;
+    }
+    .card-header-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      margin-bottom: 5px;
+    }
+    .card-letter {
+      text-align: center;
+      font-weight: 900;
+      font-size: 13px;
+      padding: 5px 0;
+      border-radius: 7px;
+    }
+    .card-grid-5x5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+    .tile {
+      min-height: 40px;
       border-radius: 8px;
-      border: 1px solid #111827;
-      background: #111827;
-      color: #ffffff;
-      font-weight: bold;
+      border: 1px solid #334155;
+      background: #f8fafc;
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
-      margin-right: 6px;
-      margin-top: 6px;
+      user-select: none;
     }
-    button.secondary-btn {
-      padding: 10px 14px;
-      border-radius: 8px;
-      border: 1px solid #111827;
-      background: #ffffff;
+    .tile.free-tile {
+      background: linear-gradient(135deg, #fbbf24, #d97706);
       color: #111827;
-      font-weight: bold;
+      border-color: #f59e0b;
+      font-size: 11px;
+    }
+    .tile.called-hit {
+      background: #10b981;
+      color: #052e16;
+      border-color: #34d399;
+    }
+    .tile.marked {
+      background: #111827;
+      color: #ffffff;
+      border-color: #60a5fa;
+    }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn-dark {
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid #3b4b6b;
+      background: #1e293b;
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 13px;
       cursor: pointer;
-      margin-right: 6px;
-      margin-top: 6px;
+    }
+    .btn-bingo-big {
+      width: 100%;
+      margin-top: 12px;
+      padding: 13px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(90deg, #ef4444, #f97316);
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      cursor: pointer;
+    }
+    .win-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #14291f;
+      border: 1px solid #10b981;
+      color: #ecfdf5;
+      font-weight: 800;
     }
     input {
       width: 100%;
       padding: 9px;
-      margin: 6px 0;
-      border: 1px solid #9ca3af;
+      margin: 5px 0;
       border-radius: 8px;
-      background: #ffffff;
-      color: #111827;
+      border: 1px solid #334155;
+      background: #0b101b;
+      color: #f9fafb;
+    }
+    @media (max-width: 420px) {
+      .game-split {
+        grid-template-columns: 1fr 1.75fr;
+        gap: 6px;
+      }
+      .tile {
+        min-height: 36px;
+        font-size: 13px;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="card-box">
-    <h2>🎲 Reche Bingo</h2>
-    <p id="player-info">መለያ፦ አድሚን | ቀሪ ሂሳብ፦ 0 ብር</p>
-    <p id="stake-info">ህግ፦ 1 ካርቴላ = 10 ብር (እስከ 2 ካርቴላ በአንድ ዙር) | 50% አሸናፊ ሽልማት | የተመረጠ ክፍያ፦ 0 ብር</p>
+  <div class="top-stats">
+    <div>
+      <div class="stat-label">Balance</div>
+      <div id="stat-balance" class="stat-val">0 ETB</div>
+    </div>
+    <div>
+      <div class="stat-label">Stake</div>
+      <div id="stat-stake" class="stat-val green">0 ETB</div>
+    </div>
+    <div>
+      <div class="stat-label">Called</div>
+      <div id="stat-called-count" class="stat-val pink">0</div>
+    </div>
+    <div>
+      <div class="stat-label">Status</div>
+      <div id="stat-status" class="stat-val green">ACTIVE</div>
+    </div>
   </div>
 
-  <div id="admin-panel" class="admin-box" style="display:none;">
-    <h3>🛡️ የአድሚን ቁጥጥር (Admin Panel)</h3>
-    <input id="target-uid" type="number" placeholder="የተጫዋች Telegram ID (ለምሳሌ 7253155766)" />
-    <input id="target-amount" type="number" placeholder="የብር መጠን (ለምሳሌ 50)" />
-    <button class="action-btn" onclick="adminAddBalance()">+ Balance ጨምር</button>
-    <button class="secondary-btn" onclick="adminSetBalance()">Balance አስተካክል</button>
-    <p id="admin-msg" style="margin-top:8px; font-weight:600;"></p>
+  <div class="panel">
+    <p id="player-info" class="sub-text" style="margin-bottom:4px;">መለያ፦ ተጫዋች | 1 ካርቴላ = 10 ETB (እስከ 2) | 50% ሽልማት</p>
+    <p id="latest-call-banner" style="margin-bottom:0; font-weight:800; color:#34d399;">የተጠራ ቁጥር፦ -</p>
   </div>
 
-  <div class="card-box">
-    <h3>ካርቴላ ይምረጡ (01 – 500፣ እስከ 2)</h3>
-    <div id="phase-timer" class="timer-banner">⏳ ካርቴላ መምረጫ ጊዜ፦ 20 ሰከንድ ቀርቷል</div>
+  <div id="admin-panel" class="admin-panel" style="display:none;">
+    <h3>🛡️ Admin Panel</h3>
+    <input id="target-uid" type="number" placeholder="User Telegram ID (e.g. 7253155766)" />
+    <input id="target-amount" type="number" placeholder="Amount in ETB (e.g. 100)" />
+    <div class="controls-row">
+      <button class="btn-dark" onclick="adminAddBalance()">+ Add Balance</button>
+      <button class="btn-dark" onclick="adminSetBalance()">Set Balance</button>
+    </div>
+    <p id="admin-msg" class="sub-text" style="margin-top:8px;"></p>
+  </div>
+
+  <div class="panel">
+    <h3>ካርቴላ ምረጥ (01 – 500፣ እስከ 2)</h3>
+    <div id="phase-timer" class="timer-bar">⏳ ካርቴላ መምረጫ ጊዜ፦ 20 ሰከንድ ቀርቷል</div>
     <div id="card-selector" class="selector-grid"></div>
-    <button id="toggle-auto-btn" class="action-btn" onclick="toggleAutoCaller()">⏸ Auto አቁም</button>
-    <button class="action-btn" onclick="claimBingoAndClose()">🏆 BINGO! (ዝጋ)</button>
-    <button class="secondary-btn" onclick="resetBoard()">አድስ</button>
-    <p id="called-display" style="margin-top:10px; font-weight:bold;">የተጠራ ቁጥር፦ -</p>
 
-    <div class="color-legend">
-      <span class="legend-item"><span class="swatch swatch-matched"></span> የተያያዘ (የተጠራ)</span>
-      <span class="legend-item"><span class="swatch swatch-marked"></span> Marked / FREE</span>
+    <div class="controls-row">
+      <button id="toggle-auto-btn" class="btn-dark" onclick="toggleAutoCaller()">⏸ Auto አቁም</button>
+      <button class="btn-dark" onclick="resetBoard()">↻ አድስ</button>
     </div>
 
-    <div class="numbers-tracker">
-      <p id="called-list" style="margin-bottom:6px;"><b>የተጠሩ ቁጥሮች (0):</b> -</p>
-      <p id="remaining-summary" style="margin-bottom:0;"><b>የቀሩ ቁጥሮች (75):</b> 75 ቁጥሮች ገና አልተጠሩም</p>
+    <p id="called-history-line" class="sub-text" style="margin-top:10px; margin-bottom:10px;">
+      <b>የተጠሩ፦</b> -
+    </p>
+
+    <div class="game-split">
+      <div class="master-board">
+        <div class="mini-bingo-head">
+          <div class="mini-head-cell c-b">B</div>
+          <div class="mini-head-cell c-i">I</div>
+          <div class="mini-head-cell c-n">N</div>
+          <div class="mini-head-cell c-g">G</div>
+          <div class="mini-head-cell c-o">O</div>
+        </div>
+        <div id="master-grid-75" class="master-grid"></div>
+      </div>
+
+      <div id="bingo-cards-container" class="cards-column"></div>
     </div>
 
-    <div id="bingo-cards-container"></div>
-    <div id="bingo-result" class="win-banner" style="display:none;"></div>
+    <button class="btn-bingo-big" onclick="claimBingoAndClose()">BINGO!</button>
+    <div id="bingo-result" class="win-box" style="display:none;"></div>
   </div>
 
-  <div class="card-box">
+  <div class="panel">
     <h3>💳 ገቢ / ወጪ (Telebirr / CBE Birr)</h3>
-    <p>Telebirr: <b>0931449126</b> | CBE: <b>1000244697791</b></p>
-    <input id="tx-input" type="text" placeholder="ለገቢ፦ Transaction ID | ለወጪ፦ ስልክ ወይም CBE አካውንት" />
-    <input id="wd-amount-input" type="number" placeholder="ለወጪ የሚወጣ የብር መጠን (ለምሳሌ 20)" />
-    <button class="action-btn" onclick="submitDeposit()">+ ገቢ (Deposit)</button>
-    <button class="secondary-btn" onclick="submitWithdraw()">- ወጪ (Withdraw)</button>
-    <p id="status-msg" style="margin-top:8px;"></p>
+    <p class="sub-text">Telebirr: <b>0931449126</b> | CBE: <b>1000244697791</b></p>
+    <input id="tx-input" type="text" placeholder="ገቢ፦ Transaction ID | ወጪ፦ ስልክ ወይም CBE አካውንት" />
+    <input id="wd-amount-input" type="number" placeholder="የወጪ ብር መጠን (ለምሳሌ 50)" />
+    <div class="controls-row">
+      <button class="btn-dark" onclick="submitDeposit()">+ ገቢ (Deposit)</button>
+      <button class="btn-dark" onclick="submitWithdraw()">- ወጪ (Withdraw)</button>
+    </div>
+    <p id="status-msg" class="sub-text" style="margin-top:8px;"></p>
   </div>
 
   <script>
@@ -264,11 +359,12 @@
     const SELECTION_SECONDS = 20;
     const AUTO_CALL_INTERVAL_MS = 3000;
     const BINGO_LETTERS = ["B", "I", "N", "G", "O"];
+    const HEADER_CLASSES = ["c-b", "c-i", "c-n", "c-g", "c-o"];
     const TOTAL_CALLS = 75;
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 
     let currentUserId = null;
-    let currentUserName = "አድሚን";
+    let currentUserName = "ተጫዋች";
     let currentBalance = 0;
     let isAdmin = false;
     let roundClosed = false;
@@ -293,19 +389,23 @@
       return count * CARD_PRICE;
     }
 
-    function updateStakeText() {
-      const previewStake = selectedCards.length * CARD_PRICE;
-      document.getElementById("stake-info").textContent =
-        `ህግ፦ 1 ካርቴላ = 10 ብር (እስከ ${MAX_CARDS} ካርቴላ በአንድ ዙር) | 50% አሸናፊ ሽልማት | የተመረጠ ክፍያ፦ ${previewStake} ብር`;
+    function updateTopStats() {
+      const displayStake = currentRoundStake > 0 ? currentRoundStake : (selectedCards.length * CARD_PRICE);
+      document.getElementById("stat-balance").textContent = `${currentBalance} ETB`;
+      document.getElementById("stat-stake").textContent = `${displayStake} ETB`;
+      document.getElementById("stat-called-count").textContent = String(calledNumbers.length);
+      const statusEl = document.getElementById("stat-status");
+      statusEl.textContent = roundClosed ? "CLOSED" : "ACTIVE";
+      statusEl.style.color = roundClosed ? "#ef4444" : "#22c55e";
     }
 
     function renderPlayerInfo() {
       const roleLabel = isAdmin ? "አድሚን" : "ተጫዋች";
       const idText = currentUserId ? ` (ID: ${currentUserId})` : "";
       document.getElementById("player-info").textContent =
-        `${roleLabel}፦ ${currentUserName}${idText} | ቀሪ ሂሳብ፦ ${currentBalance} ብር`;
+        `${roleLabel}፦ ${currentUserName}${idText} | 1 ካርቴላ = 10 ETB (እስከ 2) | 50% ሽልማት`;
       document.getElementById("admin-panel").style.display = isAdmin ? "block" : "none";
-      updateStakeText();
+      updateTopStats();
     }
 
     async function loadUserBalanceFromDB(userId, fullName) {
@@ -346,7 +446,7 @@
       const uid = Number(document.getElementById("target-uid").value.trim());
       const amt = Math.round(Number(document.getElementById("target-amount").value.trim()));
       if (!uid || isNaN(amt)) {
-        document.getElementById("admin-msg").textContent = "እባክዎ ትክክለኛ ID እና የብር መጠን ያስገቡ።";
+        document.getElementById("admin-msg").textContent = "ትክክለኛ ID እና ብር ያስገቡ።";
         return;
       }
       const res = await fetch(`${DB_URL}/users/${uid}.json`);
@@ -362,7 +462,7 @@
         currentBalance = newBal;
         renderPlayerInfo();
       }
-      document.getElementById("admin-msg").textContent = `✅ ለ ID ${uid} +${amt} ብር ተጨምሯል። አዲስ Balance፦ ${newBal} ብር`;
+      document.getElementById("admin-msg").textContent = `✅ ለ ${uid} +${amt} ETB ተጨምሯል። አዲስ ሂሳብ፦ ${newBal} ETB`;
     }
 
     async function adminSetBalance() {
@@ -370,7 +470,7 @@
       const uid = Number(document.getElementById("target-uid").value.trim());
       const amt = Math.max(0, Math.round(Number(document.getElementById("target-amount").value.trim())));
       if (!uid || isNaN(amt)) {
-        document.getElementById("admin-msg").textContent = "እባክዎ ትክክለኛ ID እና የብር መጠን ያስገቡ።";
+        document.getElementById("admin-msg").textContent = "ትክክለኛ ID እና ብር ያስገቡ።";
         return;
       }
       await fetch(`${DB_URL}/users/${uid}.json`, {
@@ -382,44 +482,37 @@
         currentBalance = amt;
         renderPlayerInfo();
       }
-      document.getElementById("admin-msg").textContent = `✅ የ ID ${uid} Balance ወደ ${amt} ብር ተስተካክሏል።`;
+      document.getElementById("admin-msg").textContent = `✅ የ ${uid} ሂሳብ ወደ ${amt} ETB ተስተካክሏል።`;
     }
 
-    function applyCellVisibility(cell, calledSet) {
-      if (cell.dataset.isFree === "true") {
-        cell.classList.remove("unmatched-hidden");
-        cell.classList.add("marked");
-        return;
-      }
-      const cellNum = Number(cell.dataset.num);
-      const isMatched = calledSet.has(cellNum);
-      const isMarked = cell.classList.contains("marked");
-
-      if (isMatched || isMarked) {
-        cell.classList.remove("unmatched-hidden");
-        if (isMatched) {
-          cell.classList.add("called-hit");
-        }
-        cell.dataset.status = "called";
-      } else {
-        cell.classList.remove("called-hit");
-        cell.classList.add("unmatched-hidden");
-        cell.dataset.status = "unmatched-hidden";
+    function buildMasterGrid75() {
+      const grid = document.getElementById("master-grid-75");
+      grid.innerHTML = "";
+      const calledSet = new Set(calledNumbers);
+      for (let n = 1; n <= 75; n++) {
+        const div = document.createElement("div");
+        div.className = "master-cell" + (calledSet.has(n) ? " called" : "");
+        div.textContent = String(n);
+        grid.appendChild(div);
       }
     }
 
     function updateNumbersTrackerAndBoards() {
       const calledSet = new Set(calledNumbers);
-      const remainingCount = Math.max(0, TOTAL_CALLS - calledNumbers.length);
+      document.getElementById("called-history-line").innerHTML =
+        `<b>የተጠሩ (${calledNumbers.length}):</b> ${calledNumbers.length > 0 ? calledNumbers.join(", ") : "-"}`;
 
-      document.getElementById("called-list").innerHTML =
-        `<b>የተጠሩ ቁጥሮች (${calledNumbers.length}):</b> ${calledNumbers.length > 0 ? calledNumbers.join(", ") : "-"}`;
+      buildMasterGrid75();
+      updateTopStats();
 
-      document.getElementById("remaining-summary").innerHTML =
-        `<b>የቀሩ ቁጥሮች (${remainingCount}):</b> ${remainingCount === TOTAL_CALLS ? "75 ቁጥሮች ገና አልተጠሩም" : (remainingCount > 0 ? `${remainingCount} ቁጥሮች ቀርተዋል` : "ሁሉም ቁጥሮች ተጠርተዋል")}`;
-
-      document.querySelectorAll("#bingo-cards-container .cell").forEach(cell => {
-        applyCellVisibility(cell, calledSet);
+      document.querySelectorAll("#bingo-cards-container .tile").forEach(tile => {
+        if (tile.dataset.isFree === "true") return;
+        const n = Number(tile.dataset.num);
+        if (calledSet.has(n)) {
+          tile.classList.add("called-hit");
+        } else {
+          tile.classList.remove("called-hit");
+        }
       });
     }
 
@@ -445,7 +538,7 @@
           selectedCards.push(i);
           btn.classList.add("selected");
         }
-        updateStakeText();
+        updateTopStats();
         renderAllBingoCards();
       };
       selectorEl.appendChild(btn);
@@ -453,27 +546,26 @@
 
     function createSingleBingoBoardElement(cardNum) {
       const wrapper = document.createElement("div");
-      wrapper.className = "single-bingo-card";
+      wrapper.className = "bingo-card-shell";
       wrapper.dataset.cardNum = cardNum;
 
-      const title = document.createElement("p");
-      title.style.fontWeight = "bold";
-      title.style.marginBottom = "6px";
-      title.textContent = `ካርቴላ #${formatCardNum(cardNum)}`;
-      wrapper.appendChild(title);
+      const topBar = document.createElement("div");
+      topBar.className = "card-top-title";
+      topBar.innerHTML = `<span>ካርቴላ #${formatCardNum(cardNum)}</span><span>10 ETB</span>`;
+      wrapper.appendChild(topBar);
 
       const headerRow = document.createElement("div");
-      headerRow.className = "bingo-header-5x5";
-      BINGO_LETTERS.forEach(letter => {
+      headerRow.className = "card-header-row";
+      BINGO_LETTERS.forEach((letter, idx) => {
         const lBox = document.createElement("div");
-        lBox.className = "bingo-col-letter";
+        lBox.className = `card-letter ${HEADER_CLASSES[idx]}`;
         lBox.textContent = letter;
         headerRow.appendChild(lBox);
       });
       wrapper.appendChild(headerRow);
 
       const gridEl = document.createElement("div");
-      gridEl.className = "grid-5x5";
+      gridEl.className = "card-grid-5x5";
 
       const calledSet = new Set(calledNumbers);
       const colUsed = BINGO_LETTERS.map(() => new Set());
@@ -484,7 +576,7 @@
           let n;
           do {
             s = (s * 1103515245 + 12345) & 0x7fffffff;
-            n = (s % 15) + 1;
+            n = (s % 15) + 1 + c * 15;
           } while (colUsed[c].has(n));
           colUsed[c].add(n);
           nums.push(n);
@@ -494,29 +586,30 @@
 
       for (let r = 0; r < 5; r++) {
         for (let c = 0; c < 5; c++) {
-          const cell = document.createElement("div");
-          cell.className = "cell";
-          cell.dataset.row = r;
-          cell.dataset.col = c;
+          const tile = document.createElement("div");
+          tile.className = "tile";
+          tile.dataset.row = r;
+          tile.dataset.col = c;
           if (r === 2 && c === 2) {
-            cell.textContent = "FREE";
-            cell.dataset.isFree = "true";
-            cell.classList.add("marked");
+            tile.textContent = "FREE";
+            tile.dataset.isFree = "true";
+            tile.classList.add("free-tile", "marked");
           } else {
             const num = colGrid[c][r];
-            cell.textContent = String(num);
-            cell.dataset.num = String(num);
-            cell.dataset.isFree = "false";
-            applyCellVisibility(cell, calledSet);
+            tile.textContent = String(num);
+            tile.dataset.num = String(num);
+            tile.dataset.isFree = "false";
+            if (calledSet.has(num)) {
+              tile.classList.add("called-hit");
+            }
           }
-          cell.onclick = () => {
+          tile.onclick = () => {
             if (roundClosed) return;
             if (!(r === 2 && c === 2)) {
-              cell.classList.toggle("marked");
-              applyCellVisibility(cell, new Set(calledNumbers));
+              tile.classList.toggle("marked");
             }
           };
-          gridEl.appendChild(cell);
+          gridEl.appendChild(tile);
         }
       }
 
@@ -534,12 +627,12 @@
     }
 
     function boardHasWinningLine(boardWrapper) {
-      const cells = Array.from(boardWrapper.querySelectorAll(".cell"));
+      const tiles = Array.from(boardWrapper.querySelectorAll(".tile"));
       const grid = Array.from({ length: 5 }, () => Array(5).fill(false));
-      cells.forEach(cell => {
-        const r = Number(cell.dataset.row);
-        const c = Number(cell.dataset.col);
-        grid[r][c] = cell.classList.contains("marked");
+      tiles.forEach(t => {
+        const r = Number(t.dataset.row);
+        const c = Number(t.dataset.col);
+        grid[r][c] = t.classList.contains("marked");
       });
 
       for (let i = 0; i < 5; i++) {
@@ -552,7 +645,7 @@
     }
 
     function findWinningCardNumber() {
-      const cardWrappers = Array.from(document.querySelectorAll("#bingo-cards-container .single-bingo-card"));
+      const cardWrappers = Array.from(document.querySelectorAll("#bingo-cards-container .bingo-card-shell"));
       for (const wrapper of cardWrappers) {
         if (boardHasWinningLine(wrapper)) {
           return Number(wrapper.dataset.cardNum);
@@ -577,15 +670,13 @@
       resBox.style.display = "block";
 
       if (roundClosed) {
-        resBox.textContent = "Good Bingo! 🏆 ጨዋታው ተዘግቷል። አዲስ ዙር ለመጀመር 'አድስ' ይንኩ።";
-        resBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        resBox.textContent = "Good Bingo! 🏆 ጨዋታው ተዘግቷል። አዲስ ዙር ለመጀመር '↻ አድስ' ይንኩ።";
         return;
       }
 
       const winningCardNum = findWinningCardNumber();
       if (!winningCardNum) {
-        resBox.textContent = "❌ በተመረጡት ካርቴላዎች ላይ የተሟላ መስመር (አግድም፣ ቋሚ ወይም ሰያፍ) አልተገኘም።";
-        resBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        resBox.textContent = "❌ በተመረጡት ካርቴላዎች ላይ የተሟላ መስመር አልተገኘም።";
         return;
       }
 
@@ -602,7 +693,7 @@
 
       const cardLabel = formatCardNum(winningCardNum);
       resBox.textContent =
-        `Good Bingo! 🏆 ካርቴላ #${cardLabel} አሸንፏል! ሽልማት፦ +${prize} ብር | ጨዋታው ተዘግቷል።`;
+        `Good Bingo! 🏆 ካርቴላ #${cardLabel} አሸንፏል! ሽልማት፦ +${prize} ETB | ጨዋታው ተዘግቷል።`;
       resBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
       if (currentUserId) {
@@ -641,7 +732,7 @@
           stopAllTimers();
           updateAutoButtonText();
           resBox.style.display = "block";
-          resBox.textContent = `❌ በቂ ቀሪ ሂሳብ የለዎትም። ለዚህ ዙር ${stake} ብር ያስፈልጋል (ቀሪ ሂሳብ፦ ${currentBalance} ብር)።`;
+          resBox.textContent = `❌ በቂ ቀሪ ሂሳብ የለዎትም። ለዚህ ዙር ${stake} ETB ያስፈልጋል (ቀሪ ሂሳብ፦ ${currentBalance} ETB)።`;
           return;
         }
         stakePaidForRound = true;
@@ -669,11 +760,11 @@
 
       let num;
       do {
-        num = Math.floor(Math.random() * 15) + 1;
+        num = Math.floor(Math.random() * 75) + 1;
       } while (calledSet.has(num));
 
       calledNumbers.push(num);
-      document.getElementById("called-display").textContent = `የተጠራ ቁጥር፦ ${num}`;
+      document.getElementById("latest-call-banner").textContent = `የተጠራ ቁጥር፦ ${num}`;
       updateNumbersTrackerAndBoards();
     }
 
@@ -736,11 +827,10 @@
       calledNumbers.length = 0;
       selectedCards.length = 0;
       document.querySelectorAll(".card-num-btn").forEach(b => b.classList.remove("selected"));
-      document.getElementById("called-display").textContent = "የተጠራ ቁጥር፦ -";
+      document.getElementById("latest-call-banner").textContent = "የተጠራ ቁጥር፦ -";
       const resBox = document.getElementById("bingo-result");
       resBox.style.display = "none";
       resBox.textContent = "";
-      updateStakeText();
       renderAllBingoCards();
       updateNumbersTrackerAndBoards();
       startSelectionCountdown();
@@ -749,7 +839,7 @@
     async function submitDeposit() {
       const val = document.getElementById("tx-input").value.trim();
       if (!val) {
-        document.getElementById("status-msg").textContent = "እባክዎ የTransaction ID ያስገቡ።";
+        document.getElementById("status-msg").textContent = "እባክዎ Transaction ID ያስገቡ።";
         return;
       }
       if (currentUserId) {
@@ -767,7 +857,7 @@
       const wdAmt = Math.round(Number(document.getElementById("wd-amount-input").value.trim()));
 
       if (!accVal) {
-        document.getElementById("status-msg").textContent = "እባክዎ የመቀበያ ስልክ ወይም CBE አካውንት ያስገቡ።";
+        document.getElementById("status-msg").textContent = "እባክዎ ስልክ ወይም CBE አካውንት ያስገቡ።";
         return;
       }
       if (!wdAmt || isNaN(wdAmt) || wdAmt <= 0) {
@@ -775,7 +865,7 @@
         return;
       }
       if (wdAmt > currentBalance) {
-        document.getElementById("status-msg").textContent = `❌ ቀሪ ሂሳብዎ (${currentBalance} ብር) ከወጪ መጠኑ (${wdAmt} ብር) ያንሳል።`;
+        document.getElementById("status-msg").textContent = `❌ ቀሪ ሂሳብዎ (${currentBalance} ETB) ከወጪ መጠኑ (${wdAmt} ETB) ያንሳል።`;
         return;
       }
 
@@ -808,7 +898,7 @@
 
       document.getElementById("wd-amount-input").value = "";
       document.getElementById("status-msg").textContent =
-        `✅ የ ${wdAmt} ብር ወጪ ተቀንሷል (${accVal})። አዲስ ቀሪ ሂሳብ፦ ${currentBalance} ብር።`;
+        `✅ የ ${wdAmt} ETB ወጪ ተቀንሷል (${accVal})። አዲስ ቀሪ ሂሳብ፦ ${currentBalance} ETB።`;
     }
 
     renderAllBingoCards();

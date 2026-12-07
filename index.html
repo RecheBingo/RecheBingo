@@ -56,6 +56,42 @@
       color: #111827;
       font-size: 14px;
     }
+    .color-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+    }
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      display: inline-block;
+      border: 1px solid #374151;
+    }
+    .swatch-matched {
+      background-color: #16a34a;
+      border-color: #14532d;
+    }
+    .swatch-unmatched {
+      background-color: #f3f4f6;
+      border-color: #9ca3af;
+    }
+    .swatch-marked {
+      background-color: #111827;
+      border-color: #111827;
+    }
     h1, h2, h3, p {
       margin-top: 0;
       color: #111827;
@@ -72,19 +108,19 @@
       padding: 10px 4px;
       text-align: center;
       font-weight: bold;
-      background-color: #ffffff;
-      color: #111827;
+      background-color: #f9fafb;
+      color: #374151;
       cursor: pointer;
     }
     .cell.called-hit {
-      border: 2px solid #111827;
-      background-color: #e5e7eb;
-      color: #111827;
+      background-color: #dcfce7;
+      color: #14532d;
+      border: 2px solid #16a34a;
     }
     .cell.marked {
       background-color: #111827;
       color: #ffffff;
-      border-color: #111827;
+      border: 2px solid #111827;
     }
     .selector-grid {
       display: grid;
@@ -144,7 +180,7 @@
   <div class="card-box">
     <h2>🎲 Reche Bingo</h2>
     <p id="player-info">መለያ፦ አድሚን | ቀሪ ሂሳብ፦ 0 ብር</p>
-    <p id="stake-info">ህግ፦ 1 ካርቴላ = 10 ብር (እስከ 3 ካርቴላ በአንድ ዙር) | 50% አሸናፊ ሽልማት | የተመረጠ ክፍያ፦ 0 ብር</p>
+    <p id="stake-info">ህግ፦ 1 ካርቴላ = 10 ብር (እስከ 2 ካርቴላ በአንድ ዙር) | 50% አሸናፊ ሽልማት | የተመረጠ ክፍያ፦ 0 ብር</p>
   </div>
 
   <div id="admin-panel" class="admin-box" style="display:none;">
@@ -157,12 +193,18 @@
   </div>
 
   <div class="card-box">
-    <h3>ካርቴላ ይምረጡ (01 – 500፣ እስከ 3)</h3>
+    <h3>ካርቴላ ይምረጡ (01 – 500፣ እስከ 2)</h3>
     <div id="card-selector" class="selector-grid"></div>
     <button class="action-btn" onclick="callNextNumber()">ቁጥር ጥራ (Call)</button>
     <button class="action-btn" onclick="claimBingoAndClose()">🏆 BINGO! (ዝጋ)</button>
     <button class="secondary-btn" onclick="resetBoard()">አድስ</button>
     <p id="called-display" style="margin-top:10px; font-weight:bold;">የተጠራ ቁጥር፦ -</p>
+
+    <div class="color-legend">
+      <span class="legend-item"><span class="swatch swatch-matched"></span> የተያያዘ (የተጠራ)</span>
+      <span class="legend-item"><span class="swatch swatch-unmatched"></span> ያልተያያዘ (የቀረ)</span>
+      <span class="legend-item"><span class="swatch swatch-marked"></span> Marked / FREE</span>
+    </div>
 
     <div class="numbers-tracker">
       <p id="called-list" style="margin-bottom:6px;"><b>የተጠሩ ቁጥሮች (0):</b> -</p>
@@ -187,6 +229,7 @@
     const DB_URL = "https://reche-bingo-default-rtdb.firebaseio.com";
     const ADMIN_ID = 7253155766;
     const CARD_PRICE = 10;
+    const MAX_CARDS = 2;
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 
     let currentUserId = null;
@@ -211,7 +254,7 @@
     function updateStakeText() {
       const previewStake = selectedCards.length * CARD_PRICE;
       document.getElementById("stake-info").textContent =
-        `ህግ፦ 1 ካርቴላ = 10 ብር (እስከ 3 ካርቴላ በአንድ ዙር) | 50% አሸናፊ ሽልማት | የተመረጠ ክፍያ፦ ${previewStake} ብር`;
+        `ህግ፦ 1 ካርቴላ = 10 ብር (እስከ ${MAX_CARDS} ካርቴላ በአንድ ዙር) | 50% አሸናፊ ሽልማት | የተመረጠ ክፍያ፦ ${previewStake} ብር`;
     }
 
     function renderPlayerInfo() {
@@ -341,8 +384,8 @@
           selectedCards.splice(idx, 1);
           btn.classList.remove("selected");
         } else {
-          if (selectedCards.length >= 3) {
-            alert("በአንድ ዙር እስከ 3 ካርቴላ ብቻ መምረጥ ይችላሉ።");
+          if (selectedCards.length >= MAX_CARDS) {
+            alert(`በአንድ ዙር እስከ ${MAX_CARDS} ካርቴላ ብቻ መምረጥ ይችላሉ።`);
             return;
           }
           selectedCards.push(i);

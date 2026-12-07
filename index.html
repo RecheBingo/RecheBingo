@@ -9,82 +9,88 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 12px;
+      padding: 10px;
       font-family: system-ui, -apple-system, sans-serif;
-      background-color: #090c14;
+      background-color: #07090f;
       color: #f9fafb;
     }
     .top-stats {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      background: #121826;
-      border: 1px solid #263147;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      background: #121622;
+      border: 1px solid #242c3d;
       border-radius: 12px;
-      padding: 10px 8px;
+      padding: 8px 6px;
       margin-bottom: 10px;
       text-align: center;
     }
     .stat-label {
-      font-size: 11px;
+      font-size: 10px;
       color: #9ca3af;
       margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .stat-val {
-      font-size: 14px;
+      font-size: 12px;
       font-weight: 800;
-      color: #f59e0b;
+      color: #fbbf24;
+      white-space: nowrap;
     }
     .stat-val.green { color: #22c55e; }
     .stat-val.pink { color: #f472b6; }
+    .stat-val.orange { color: #fb923c; }
+
     .panel {
-      background: #121826;
-      border: 1px solid #263147;
+      background: #121622;
+      border: 1px solid #242c3d;
       border-radius: 12px;
-      padding: 12px;
+      padding: 10px;
       margin-bottom: 10px;
     }
     .admin-panel {
-      background: #171f33;
+      background: #161d2e;
       border: 1px solid #f59e0b;
       border-radius: 12px;
-      padding: 12px;
+      padding: 10px;
       margin-bottom: 10px;
     }
-    h2, h3, p {
+    h3, p {
       margin-top: 0;
       color: #f9fafb;
     }
     .sub-text {
       color: #cbd5e1;
-      font-size: 13px;
+      font-size: 12px;
     }
     .timer-bar {
-      background: #1b2438;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 9px 10px;
-      margin: 8px 0;
+      background: #1a2234;
+      border: 1px solid #2e3b54;
+      border-radius: 9px;
+      padding: 8px 10px;
+      margin: 6px 0;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 12px;
       color: #fde68a;
     }
     .selector-grid {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
       gap: 5px;
-      max-height: 150px;
+      max-height: 130px;
       overflow-y: auto;
-      margin: 8px 0;
+      margin: 6px 0;
     }
     .card-num-btn {
-      padding: 7px 2px;
+      padding: 6px 2px;
       border-radius: 7px;
-      border: 1px solid #334155;
-      background: #0f1624;
+      border: 1px solid #2e3b54;
+      background: #0c101a;
       color: #e2e8f0;
       font-weight: 700;
-      font-size: 12px;
+      font-size: 11px;
       cursor: pointer;
     }
     .card-num-btn.selected {
@@ -92,18 +98,20 @@
       color: #ffffff;
       border-color: #fbbf24;
     }
+
     .game-split {
       display: grid;
-      grid-template-columns: 1.1fr 1.9fr;
-      gap: 10px;
+      grid-template-columns: 1.05fr 1.95fr;
+      gap: 8px;
       align-items: start;
-      margin-top: 10px;
+      margin-top: 8px;
     }
+
     .master-board {
-      background: #0f1624;
-      border: 1px solid #263147;
+      background: #0d111b;
+      border: 1px solid #232b3d;
       border-radius: 10px;
-      padding: 8px;
+      padding: 6px;
     }
     .mini-bingo-head {
       display: grid;
@@ -113,16 +121,16 @@
     }
     .mini-head-cell {
       text-align: center;
-      font-size: 11px;
-      font-weight: 800;
+      font-size: 10px;
+      font-weight: 900;
       padding: 3px 0;
-      border-radius: 4px;
+      border-radius: 5px;
       color: #ffffff;
     }
     .c-b { background: #ef4444; }
     .c-i { background: #eab308; color: #111827; }
-    .c-n { background: #22c55e; color: #111827; }
-    .c-g { background: #06b6d4; color: #111827; }
+    .c-n { background: #22c55e; color: #052e16; }
+    .c-g { background: #06b6d4; color: #082f49; }
     .c-o { background: #a855f7; }
 
     .master-grid {
@@ -131,27 +139,104 @@
       gap: 3px;
     }
     .master-cell {
-      font-size: 10px;
+      font-size: 9px;
       font-weight: 700;
       text-align: center;
-      padding: 5px 1px;
+      padding: 4px 1px;
       border-radius: 4px;
-      background: #172033;
-      color: #94a3b8;
+      background: #141a29;
+      color: #8b9bb4;
     }
     .master-cell.called {
       background: #10b981;
       color: #052e16;
       font-weight: 800;
     }
+    .master-cell.latest-called {
+      background: #f8fafc;
+      color: #090c14;
+      font-weight: 900;
+      box-shadow: 0 0 0 1px #10b981;
+    }
+
+    .right-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .caller-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #0d111b;
+      border: 1px solid #232b3d;
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+    .call-ball {
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fde047, #d97706);
+      color: #111827;
+      font-weight: 900;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+    }
+    .recent-calls-box {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      flex: 1;
+      justify-content: center;
+    }
+    .recent-pill {
+      min-width: 34px;
+      padding: 5px 7px;
+      border-radius: 8px;
+      background: #1a2234;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+    }
+    .auto-toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 9px;
+      border-radius: 999px;
+      background: #162a22;
+      border: 1px solid #10b981;
+      color: #a7f3d0;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .auto-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+    .auto-toggle-pill.paused .auto-dot {
+      background: #ef4444;
+    }
+
     .cards-column {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
     .bingo-card-shell {
-      background: #0f1624;
-      border: 1px solid #2b3852;
+      background: #0d111b;
+      border: 1px solid #263147;
       border-radius: 12px;
       padding: 8px;
     }
@@ -159,16 +244,16 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 800;
-      color: #e2e8f0;
+      color: #cbd5e1;
       margin-bottom: 6px;
     }
     .card-header-row {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 5px;
-      margin-bottom: 5px;
+      margin-bottom: 6px;
     }
     .card-letter {
       text-align: center;
@@ -183,13 +268,13 @@
       gap: 5px;
     }
     .tile {
-      min-height: 40px;
-      border-radius: 8px;
-      border: 1px solid #334155;
-      background: #f8fafc;
+      min-height: 44px;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
       color: #0f172a;
-      font-weight: 800;
-      font-size: 14px;
+      font-weight: 900;
+      font-size: 15px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -201,73 +286,68 @@
       color: #111827;
       border-color: #f59e0b;
       font-size: 11px;
+      flex-direction: column;
+      line-height: 1.1;
     }
     .tile.called-hit {
       background: #10b981;
       color: #052e16;
-      border-color: #34d399;
+      border-color: #059669;
     }
     .tile.marked {
-      background: #111827;
+      background: #0f172a;
       color: #ffffff;
-      border-color: #60a5fa;
+      border-color: #38bdf8;
     }
+
     .controls-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
+      gap: 6px;
+      margin-top: 8px;
     }
     .btn-dark {
-      padding: 9px 12px;
+      padding: 8px 11px;
       border-radius: 9px;
-      border: 1px solid #3b4b6b;
-      background: #1e293b;
+      border: 1px solid #334155;
+      background: #1a2234;
       color: #f8fafc;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 12px;
       cursor: pointer;
     }
     .btn-bingo-big {
       width: 100%;
-      margin-top: 12px;
+      margin-top: 10px;
       padding: 13px;
       border-radius: 12px;
       border: none;
-      background: linear-gradient(90deg, #ef4444, #f97316);
+      background: linear-gradient(90deg, #dc2626, #f97316);
       color: #ffffff;
       font-size: 17px;
       font-weight: 900;
-      letter-spacing: 1px;
+      letter-spacing: 1.5px;
       cursor: pointer;
     }
     .win-box {
-      margin-top: 12px;
-      padding: 12px;
+      margin-top: 10px;
+      padding: 11px;
       border-radius: 10px;
-      background: #14291f;
+      background: #12261d;
       border: 1px solid #10b981;
       color: #ecfdf5;
       font-weight: 800;
+      font-size: 13px;
     }
     input {
       width: 100%;
-      padding: 9px;
-      margin: 5px 0;
+      padding: 8px;
+      margin: 4px 0;
       border-radius: 8px;
       border: 1px solid #334155;
-      background: #0b101b;
+      background: #0a0e17;
       color: #f9fafb;
-    }
-    @media (max-width: 420px) {
-      .game-split {
-        grid-template-columns: 1fr 1.75fr;
-        gap: 6px;
-      }
-      .tile {
-        min-height: 36px;
-        font-size: 13px;
-      }
+      font-size: 13px;
     }
   </style>
 </head>
@@ -286,14 +366,13 @@
       <div id="stat-called-count" class="stat-val pink">0</div>
     </div>
     <div>
+      <div class="stat-label">Round</div>
+      <div id="stat-round" class="stat-val orange">#1</div>
+    </div>
+    <div>
       <div class="stat-label">Status</div>
       <div id="stat-status" class="stat-val green">ACTIVE</div>
     </div>
-  </div>
-
-  <div class="panel">
-    <p id="player-info" class="sub-text" style="margin-bottom:4px;">መለያ፦ ተጫዋች | 1 ካርቴላ = 10 ETB (እስከ 2) | 50% ሽልማት</p>
-    <p id="latest-call-banner" style="margin-bottom:0; font-weight:800; color:#34d399;">የተጠራ ቁጥር፦ -</p>
   </div>
 
   <div id="admin-panel" class="admin-panel" style="display:none;">
@@ -304,16 +383,15 @@
       <button class="btn-dark" onclick="adminAddBalance()">+ Add Balance</button>
       <button class="btn-dark" onclick="adminSetBalance()">Set Balance</button>
     </div>
-    <p id="admin-msg" class="sub-text" style="margin-top:8px;"></p>
+    <p id="admin-msg" class="sub-text" style="margin-top:6px;"></p>
   </div>
 
   <div class="panel">
-    <h3>ካርቴላ ምረጥ (01 – 500፣ እስከ 2)</h3>
+    <p id="player-info" class="sub-text" style="margin-bottom:4px;">ተጫዋች | 1 ካርቴላ = 10 ETB (እስከ 2) | 50% ሽልማት</p>
     <div id="phase-timer" class="timer-bar">⏳ ካርቴላ መምረጫ ጊዜ፦ 20 ሰከንድ ቀርቷል</div>
     <div id="card-selector" class="selector-grid"></div>
 
     <div class="controls-row">
-      <button id="toggle-auto-btn" class="btn-dark" onclick="toggleAutoCaller()">⏸ Auto አቁም</button>
       <button id="toggle-sound-btn" class="btn-dark" onclick="toggleSound()">🔊 Sound ON</button>
       <button class="btn-dark" onclick="resetBoard()">↻ አድስ</button>
     </div>
@@ -330,7 +408,21 @@
         <div id="master-grid-75" class="master-grid"></div>
       </div>
 
-      <div id="bingo-cards-container" class="cards-column"></div>
+      <div class="right-stage">
+        <div class="caller-hud">
+          <div id="current-call-ball" class="call-ball">-</div>
+          <div class="recent-calls-box">
+            <span id="recent-call-1" class="recent-pill">-</span>
+            <span id="recent-call-2" class="recent-pill">-</span>
+          </div>
+          <button id="auto-pill-btn" class="auto-toggle-pill" onclick="toggleAutoCaller()">
+            <span>Auto</span>
+            <span class="auto-dot"></span>
+          </button>
+        </div>
+
+        <div id="bingo-cards-container" class="cards-column"></div>
+      </div>
     </div>
 
     <button class="btn-bingo-big" onclick="claimBingoAndClose()">BINGO!</button>
@@ -346,7 +438,7 @@
       <button class="btn-dark" onclick="submitDeposit()">+ ገቢ (Deposit)</button>
       <button class="btn-dark" onclick="submitWithdraw()">- ወጪ (Withdraw)</button>
     </div>
-    <p id="status-msg" class="sub-text" style="margin-top:8px;"></p>
+    <p id="status-msg" class="sub-text" style="margin-top:6px;"></p>
   </div>
 
   <script>
@@ -368,6 +460,7 @@
     let roundClosed = false;
     let stakePaidForRound = false;
     let currentRoundStake = 0;
+    let roundNumber = 1;
 
     let selectionSecondsLeft = SELECTION_SECONDS;
     let selectionPhaseActive = true;
@@ -460,9 +553,28 @@
       document.getElementById("stat-balance").textContent = `${currentBalance} ETB`;
       document.getElementById("stat-stake").textContent = `${displayStake} ETB`;
       document.getElementById("stat-called-count").textContent = String(calledNumbers.length);
+      document.getElementById("stat-round").textContent = `#${roundNumber}`;
       const statusEl = document.getElementById("stat-status");
       statusEl.textContent = roundClosed ? "CLOSED" : "ACTIVE";
       statusEl.style.color = roundClosed ? "#ef4444" : "#22c55e";
+    }
+
+    function updateCallerHud() {
+      const len = calledNumbers.length;
+      const latest = len > 0 ? calledNumbers[len - 1] : "-";
+      const prev1 = len > 1 ? calledNumbers[len - 2] : "-";
+      const prev2 = len > 2 ? calledNumbers[len - 3] : "-";
+
+      document.getElementById("current-call-ball").textContent = String(latest);
+      document.getElementById("recent-call-1").textContent = String(prev1);
+      document.getElementById("recent-call-2").textContent = String(prev2);
+
+      const pill = document.getElementById("auto-pill-btn");
+      if (autoCallingEnabled && !roundClosed) {
+        pill.classList.remove("paused");
+      } else {
+        pill.classList.add("paused");
+      }
     }
 
     function renderPlayerInfo() {
@@ -472,6 +584,7 @@
         `${roleLabel}፦ ${currentUserName}${idText} | 1 ካርቴላ = 10 ETB (እስከ 2) | 50% ሽልማት`;
       document.getElementById("admin-panel").style.display = isAdmin ? "block" : "none";
       updateTopStats();
+      updateCallerHud();
     }
 
     async function loadUserBalanceFromDB(userId, fullName) {
@@ -555,9 +668,16 @@
       const grid = document.getElementById("master-grid-75");
       grid.innerHTML = "";
       const calledSet = new Set(calledNumbers);
+      const latestNum = calledNumbers.length > 0 ? calledNumbers[calledNumbers.length - 1] : null;
       for (let n = 1; n <= 75; n++) {
         const div = document.createElement("div");
-        div.className = "master-cell" + (calledSet.has(n) ? " called" : "");
+        let cls = "master-cell";
+        if (n === latestNum) {
+          cls += " latest-called";
+        } else if (calledSet.has(n)) {
+          cls += " called";
+        }
+        div.className = cls;
         div.textContent = String(n);
         grid.appendChild(div);
       }
@@ -567,6 +687,7 @@
       const calledSet = new Set(calledNumbers);
       buildMasterGrid75();
       updateTopStats();
+      updateCallerHud();
 
       document.querySelectorAll("#bingo-cards-container .tile").forEach(tile => {
         if (tile.dataset.isFree === "true") return;
@@ -615,7 +736,7 @@
 
       const topBar = document.createElement("div");
       topBar.className = "card-top-title";
-      topBar.innerHTML = `<span>ካርቴላ #${formatCardNum(cardNum)}</span><span>10 ETB</span>`;
+      topBar.innerHTML = `<span>CARD #${formatCardNum(cardNum)}</span><span>10 ETB</span>`;
       wrapper.appendChild(topBar);
 
       const headerRow = document.createElement("div");
@@ -655,7 +776,7 @@
           tile.dataset.row = r;
           tile.dataset.col = c;
           if (r === 2 && c === 2) {
-            tile.textContent = "FREE";
+            tile.innerHTML = `<span>★</span><span style="font-size:9px;">FREE</span>`;
             tile.dataset.isFree = "true";
             tile.classList.add("free-tile", "marked");
           } else {
@@ -753,7 +874,7 @@
       roundClosed = true;
       autoCallingEnabled = false;
       stopAllTimers();
-      updateAutoButtonText();
+      updateCallerHud();
 
       currentBalance += prize;
       renderPlayerInfo();
@@ -798,7 +919,7 @@
         if (currentBalance < stake) {
           autoCallingEnabled = false;
           stopAllTimers();
-          updateAutoButtonText();
+          updateCallerHud();
           resBox.style.display = "block";
           resBox.textContent = `❌ በቂ ቀሪ ሂሳብ የለዎትም። ለዚህ ዙር ${stake} ETB ያስፈልጋል (ቀሪ ሂሳብ፦ ${currentBalance} ETB)።`;
           return;
@@ -832,7 +953,6 @@
       } while (calledSet.has(num));
 
       calledNumbers.push(num);
-      document.getElementById("latest-call-banner").textContent = `የተጠራ ቁጥር፦ ${num}`;
       playCallSound(num);
       updateNumbersTrackerAndBoards();
     }
@@ -845,16 +965,11 @@
       }, AUTO_CALL_INTERVAL_MS);
     }
 
-    function updateAutoButtonText() {
-      const btn = document.getElementById("toggle-auto-btn");
-      btn.textContent = autoCallingEnabled ? "⏸ Auto አቁም" : "▶ Auto ቀጥል";
-    }
-
     function toggleAutoCaller() {
       if (soundEnabled) ensureAudioContext();
       if (roundClosed) return;
       autoCallingEnabled = !autoCallingEnabled;
-      updateAutoButtonText();
+      updateCallerHud();
       if (autoCallingEnabled && !selectionPhaseActive) {
         startAutoCallerLoop();
       } else if (!autoCallingEnabled && autoCallerTimerId) {
@@ -893,12 +1008,12 @@
       roundClosed = false;
       stakePaidForRound = false;
       currentRoundStake = 0;
+      roundNumber += 1;
       autoCallingEnabled = true;
-      updateAutoButtonText();
+      updateCallerHud();
       calledNumbers.length = 0;
       selectedCards.length = 0;
       document.querySelectorAll(".card-num-btn").forEach(b => b.classList.remove("selected"));
-      document.getElementById("latest-call-banner").textContent = "የተጠራ ቁጥር፦ -";
       const resBox = document.getElementById("bingo-result");
       resBox.style.display = "none";
       resBox.textContent = "";

@@ -16,11 +16,10 @@ BOT_USERNAME = os.environ.get("BOT_USERNAME", "RecheBingoBot").lstrip("@").strip
 TELEBIRR_ACC = "0931449126"
 CBE_ACC = "1000244697791"
 CHANNEL_URL = os.environ.get("CHANNEL_URL", "https://t.me/RecheBingo").strip()
-QUICK_AMOUNTS = ["100", "200", "500", "1,000", "2,500", "5,000"]
 
 bot = telebot.TeleBot(BOT_TOKEN, parse_mode="HTML")
 
-# user_id -> {"step": ..., "amount": int}
+# user_id -> {"step": ..., "amount": int, "target_uid": int}
 user_sessions = {}
 
 

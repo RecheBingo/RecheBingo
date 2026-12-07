@@ -22,6 +22,14 @@
       background-color: #ffffff;
       color: #111827;
     }
+    .single-bingo-card {
+      border: 1px solid #9ca3af;
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 10px;
+      background-color: #ffffff;
+      color: #111827;
+    }
     .admin-box {
       border: 2px solid #111827;
       border-radius: 12px;
@@ -47,7 +55,7 @@
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 6px;
-      margin: 12px 0;
+      margin: 8px 0 0 0;
     }
     .cell {
       border: 1px solid #9ca3af;
@@ -140,7 +148,7 @@
     <button class="action-btn" onclick="claimBingoAndClose()">🏆 BINGO! (ዝጋ)</button>
     <button class="secondary-btn" onclick="resetBoard()">አድስ</button>
     <p id="called-display" style="margin-top:10px;">የተጠራ ቁጥር፦ -</p>
-    <div id="bingo-board" class="grid-5x5"></div>
+    <div id="bingo-cards-container"></div>
     <div id="bingo-result" class="win-banner" style="display:none;"></div>
   </div>
 
@@ -168,15 +176,19 @@
     let stakePaidForRound = false;
     let currentRoundStake = 0;
     const calledNumbers = new Set();
-    const selectedCards = new Set();
+    const selectedCards = [];
+
+    function formatCardNum(num) {
+      return String(num).padStart(2, "0");
+    }
 
     function getStakeAmount() {
-      const count = selectedCards.size > 0 ? selectedCards.size : 1;
+      const count = selectedCards.length > 0 ? selectedCards.length : 1;
       return count * CARD_PRICE;
     }
 
     function updateStakeText() {
-      const previewStake = selectedCards.size * CARD_PRICE;
+      const previewStake = selectedCards.length * CARD_PRICE;
       document.getElementById("stake-info").textContent =
         `ህግ፦ 1 ካርቴላ = 10 ብር (እስከ 3 ካርቴላ በአንድ ዙር) | 50% አሸናፊ ሽልማት | የተመረጠ ክፍያ፦ ${previewStake} ብር`;
     }
@@ -269,35 +281,49 @@
 
     const selectorEl = document.getElementById("card-selector");
     for (let i = 1; i <= 500; i++) {
-      const label = String(i).padStart(2, "0");
+      const label = formatCardNum(i);
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "card-num-btn";
+      btn.dataset.cardNum = i;
       btn.textContent = label;
       btn.onclick = () => {
         if (roundClosed || stakePaidForRound) return;
-        if (selectedCards.has(i)) {
-          selectedCards.delete(i);
+        const idx = selectedCards.indexOf(i);
+        if (idx !== -1) {
+          selectedCards.splice(idx, 1);
           btn.classList.remove("selected");
         } else {
-          if (selectedCards.size >= 3) {
+          if (selectedCards.length >= 3) {
             alert("በአንድ ዙር እስከ 3 ካርቴላ ብቻ መምረጥ ይችላሉ።");
             return;
           }
-          selectedCards.add(i);
+          selectedCards.push(i);
           btn.classList.add("selected");
         }
         updateStakeText();
-        generateBoard(i);
+        renderAllBingoCards();
       };
       selectorEl.appendChild(btn);
     }
 
-    function generateBoard(seedNum) {
-      const board = document.getElementById("bingo-board");
-      board.innerHTML = "";
-      let s = seedNum * 97 + 13;
+    function createSingleBingoBoardElement(cardNum) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "single-bingo-card";
+      wrapper.dataset.cardNum = cardNum;
+
+      const title = document.createElement("p");
+      title.style.fontWeight = "bold";
+      title.style.marginBottom = "6px";
+      title.textContent = `ካርቴላ #${formatCardNum(cardNum)}`;
+      wrapper.appendChild(title);
+
+      const gridEl = document.createElement("div");
+      gridEl.className = "grid-5x5";
+
+      let s = cardNum * 97 + 13;
       const used = new Set();
+
       for (let r = 0; r < 5; r++) {
         for (let c = 0; c < 5; c++) {
           const cell = document.createElement("div");
@@ -322,13 +348,25 @@
               cell.classList.toggle("marked");
             }
           };
-          board.appendChild(cell);
+          gridEl.appendChild(cell);
         }
       }
+
+      wrapper.appendChild(gridEl);
+      return wrapper;
     }
 
-    function hasWinningLine() {
-      const cells = Array.from(document.querySelectorAll("#bingo-board .cell"));
+    function renderAllBingoCards() {
+      const container = document.getElementById("bingo-cards-container");
+      container.innerHTML = "";
+      const cardsToShow = selectedCards.length > 0 ? selectedCards : [1];
+      cardsToShow.forEach(cardNum => {
+        container.appendChild(createSingleBingoBoardElement(cardNum));
+      });
+    }
+
+    function boardHasWinningLine(boardWrapper) {
+      const cells = Array.from(boardWrapper.querySelectorAll(".cell"));
       const grid = Array.from({ length: 5 }, () => Array(5).fill(false));
       cells.forEach(cell => {
         const r = Number(cell.dataset.row);
@@ -345,6 +383,16 @@
       return false;
     }
 
+    function findWinningCardNumber() {
+      const cardWrappers = Array.from(document.querySelectorAll("#bingo-cards-container .single-bingo-card"));
+      for (const wrapper of cardWrappers) {
+        if (boardHasWinningLine(wrapper)) {
+          return Number(wrapper.dataset.cardNum);
+        }
+      }
+      return null;
+    }
+
     async function claimBingoAndClose() {
       const resBox = document.getElementById("bingo-result");
       resBox.style.display = "block";
@@ -354,8 +402,9 @@
         return;
       }
 
-      if (!hasWinningLine()) {
-        resBox.textContent = "❌ ገና የተሟላ መስመር (አግድም፣ ቋሚ ወይም ሰያፍ) አልተገኘም። ቁጥሮቹን ምልክት አድርገው እንደገና ይሞክሩ።";
+      const winningCardNum = findWinningCardNumber();
+      if (!winningCardNum) {
+        resBox.textContent = "❌ በተመረጡት ካርቴላዎች ላይ የተሟላ መስመር (አግድም፣ ቋሚ ወይም ሰያፍ) አልተገኘም።";
         return;
       }
 
@@ -366,7 +415,9 @@
       currentBalance += prize;
       renderPlayerInfo();
 
-      resBox.textContent = `Good Bingo! 🏆 ${currentUserName} አሸንፈዋል! ሽልማት፦ +${prize} ብር | ጨዋታው ተዘግቷል።`;
+      const cardLabel = formatCardNum(winningCardNum);
+      resBox.textContent =
+        `Good Bingo! 🏆 ካርቴላ #${cardLabel} አሸንፏል! ሽልማት፦ +${prize} ብር | ጨዋታው ተዘግቷል።`;
 
       if (currentUserId) {
         try {
@@ -381,6 +432,7 @@
             body: JSON.stringify({
               userId: currentUserId,
               name: currentUserName,
+              card: cardLabel,
               prize: prize,
               message: "Good Bingo",
               closedAt: Date.now()
@@ -434,14 +486,14 @@
       stakePaidForRound = false;
       currentRoundStake = 0;
       calledNumbers.clear();
-      selectedCards.clear();
+      selectedCards.length = 0;
       document.querySelectorAll(".card-num-btn").forEach(b => b.classList.remove("selected"));
       document.getElementById("called-display").textContent = "የተጠራ ቁጥር፦ -";
       const resBox = document.getElementById("bingo-result");
       resBox.style.display = "none";
       resBox.textContent = "";
       updateStakeText();
-      generateBoard(1);
+      renderAllBingoCards();
     }
 
     async function submitDeposit() {
@@ -509,7 +561,7 @@
         `✅ የ ${wdAmt} ብር ወጪ ተቀንሷል (${accVal})። አዲስ ቀሪ ሂሳብ፦ ${currentBalance} ብር።`;
     }
 
-    generateBoard(1);
+    renderAllBingoCards();
   </script>
 </body>
 </html>

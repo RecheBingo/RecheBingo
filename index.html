@@ -30,6 +30,15 @@
       background-color: #f9fafb;
       color: #111827;
     }
+    .win-banner {
+      border: 2px solid #111827;
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+      background-color: #f3f4f6;
+      color: #111827;
+      font-weight: bold;
+    }
     h1, h2, h3, p {
       margin-top: 0;
       color: #111827;
@@ -94,6 +103,7 @@
       color: #111827;
       font-weight: bold;
       cursor: pointer;
+      margin-right: 6px;
       margin-top: 6px;
     }
     input {
@@ -127,9 +137,11 @@
     <h3>ካርቴላ ይምረጡ (01 – 500፣ እስከ 3)</h3>
     <div id="card-selector" class="selector-grid"></div>
     <button class="action-btn" onclick="callNextNumber()">ቁጥር ጥራ (Call)</button>
+    <button class="action-btn" onclick="claimBingoAndClose()">🏆 BINGO! (ዝጋ)</button>
     <button class="secondary-btn" onclick="resetBoard()">አድስ</button>
     <p id="called-display" style="margin-top:10px;">የተጠራ ቁጥር፦ -</p>
     <div id="bingo-board" class="grid-5x5"></div>
+    <div id="bingo-result" class="win-banner" style="display:none;"></div>
   </div>
 
   <div class="card-box">
@@ -144,12 +156,15 @@
   <script>
     const DB_URL = "https://reche-bingo-default-rtdb.firebaseio.com";
     const ADMIN_ID = 7253155766;
+    const CARD_PRICE = 10;
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 
     let currentUserId = null;
     let currentUserName = "አድሚን";
     let currentBalance = 0;
     let isAdmin = false;
+    let roundClosed = false;
+    const calledNumbers = new Set();
 
     function renderPlayerInfo() {
       const roleLabel = isAdmin ? "አድሚን" : "ተጫዋች";
@@ -245,6 +260,7 @@
       btn.className = "card-num-btn";
       btn.textContent = label;
       btn.onclick = () => {
+        if (roundClosed) return;
         if (selectedCards.has(i)) {
           selectedCards.delete(i);
           btn.classList.remove("selected");
@@ -270,6 +286,8 @@
         for (let c = 0; c < 5; c++) {
           const cell = document.createElement("div");
           cell.className = "cell";
+          cell.dataset.row = r;
+          cell.dataset.col = c;
           if (r === 2 && c === 2) {
             cell.textContent = "FREE";
             cell.classList.add("marked");
@@ -282,21 +300,115 @@
             used.add(num);
             cell.textContent = num;
           }
-          cell.onclick = () => cell.classList.toggle("marked");
+          cell.onclick = () => {
+            if (roundClosed) return;
+            if (!(r === 2 && c === 2)) {
+              cell.classList.toggle("marked");
+            }
+          };
           board.appendChild(cell);
         }
       }
     }
 
+    function hasWinningLine() {
+      const cells = Array.from(document.querySelectorAll("#bingo-board .cell"));
+      const grid = Array.from({ length: 5 }, () => Array(5).fill(false));
+      cells.forEach(cell => {
+        const r = Number(cell.dataset.row);
+        const c = Number(cell.dataset.col);
+        grid[r][c] = cell.classList.contains("marked");
+      });
+
+      for (let i = 0; i < 5; i++) {
+        if (grid[i].every(Boolean)) return true;
+        if (grid.every(row => row[i])) return true;
+      }
+      if ([0, 1, 2, 3, 4].every(i => grid[i][i])) return true;
+      if ([0, 1, 2, 3, 4].every(i => grid[i][4 - i])) return true;
+      return false;
+    }
+
+    async function claimBingoAndClose() {
+      const resBox = document.getElementById("bingo-result");
+      resBox.style.display = "block";
+
+      if (roundClosed) {
+        resBox.textContent = "Good Bingo! 🏆 ጨዋታው ተዘግቷል። አዲስ ዙር ለመጀመር 'አድስ' ይንኩ።";
+        return;
+      }
+
+      if (!hasWinningLine()) {
+        resBox.textContent = "❌ ገና የተሟላ መስመር (አግድም፣ ቋሚ ወይም ሰያፍ) አልተገኘም። ቁጥሮቹን ምልክት አድርገው እንደገና ይሞክሩ።";
+        return;
+      }
+
+      const cardsCount = Math.max(1, selectedCards.size);
+      const pot = cardsCount * CARD_PRICE;
+      const prize = Math.round(pot * 0.5);
+
+      roundClosed = true;
+      currentBalance += prize;
+      renderPlayerInfo();
+
+      resBox.textContent = `Good Bingo! 🏆 ${currentUserName} አሸንፈዋል! ሽልማት፦ +${prize} ብር | ጨዋታው ተዘግቷል።`;
+
+      if (currentUserId) {
+        try {
+          await fetch(`${DB_URL}/users/${currentUserId}.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ balance: currentBalance })
+          });
+          await fetch(`${DB_URL}/winners.json`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              userId: currentUserId,
+              name: currentUserName,
+              prize: prize,
+              message: "Good Bingo",
+              closedAt: Date.now()
+            })
+          });
+        } catch (err) {
+          console.error("Failed to save bingo win:", err);
+        }
+      }
+
+      if (tg && typeof tg.sendData === "function") {
+        try {
+          tg.sendData(JSON.stringify({
+            event: "bingo_closed",
+            status: "Good Bingo",
+            userId: currentUserId,
+            name: currentUserName,
+            prize: prize
+          }));
+        } catch (e) {}
+      }
+    }
+
     function callNextNumber() {
-      const num = Math.floor(Math.random() * 75) + 1;
+      if (roundClosed) return;
+      let num;
+      if (calledNumbers.size >= 75) calledNumbers.clear();
+      do {
+        num = Math.floor(Math.random() * 75) + 1;
+      } while (calledNumbers.has(num));
+      calledNumbers.add(num);
       document.getElementById("called-display").textContent = `የተጠራ ቁጥር፦ ${num}`;
     }
 
     function resetBoard() {
+      roundClosed = false;
+      calledNumbers.clear();
       selectedCards.clear();
       document.querySelectorAll(".card-num-btn").forEach(b => b.classList.remove("selected"));
       document.getElementById("called-display").textContent = "የተጠራ ቁጥር፦ -";
+      const resBox = document.getElementById("bingo-result");
+      resBox.style.display = "none";
+      resBox.textContent = "";
       generateBoard(1);
     }
 

@@ -125,13 +125,48 @@
   </div>
 
   <script>
+    const DB_URL = "https://reche-bingo-default-rtdb.firebaseio.com";
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+
+    let currentUserId = null;
+    let currentUserName = "እንግዳ";
+    let currentBalance = 0;
+
+    function renderPlayerInfo() {
+      const idText = currentUserId ? ` (ID: ${currentUserId})` : "";
+      document.getElementById("player-info").textContent =
+        `ተጫዋች፦ ${currentUserName}${idText} | ቀሪ ሂሳብ፦ ${currentBalance} ብር`;
+    }
+
+    async function loadUserBalanceFromDB(userId, fullName) {
+      if (!userId) return;
+      try {
+        const res = await fetch(`${DB_URL}/users/${userId}.json`);
+        const data = await res.json();
+        if (data && typeof data.balance === "number") {
+          currentBalance = Math.max(0, Math.round(data.balance));
+        } else {
+          currentBalance = 0;
+          await fetch(`${DB_URL}/users/${userId}.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: fullName, balance: 0 })
+          });
+        }
+        renderPlayerInfo();
+      } catch (err) {
+        console.error("Failed to fetch balance:", err);
+      }
+    }
+
     if (tg) {
       tg.expand();
       const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
       if (user) {
-        const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || "ተጫዋች";
-        document.getElementById("player-info").textContent = `ተጫዋች፦ ${name} (ID: ${user.id})`;
+        currentUserId = user.id;
+        currentUserName = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || "ተጫዋች";
+        renderPlayerInfo();
+        loadUserBalanceFromDB(currentUserId, currentUserName);
       }
     }
 
@@ -199,18 +234,36 @@
       generateBoard(1);
     }
 
-    function submitDeposit() {
+    async function submitDeposit() {
       const val = document.getElementById("tx-input").value.trim();
-      document.getElementById("status-msg").textContent = val
-        ? `ገቢ ጥያቄ ተመዝግቧል (${val})።`
-        : "እባክዎ የTransaction ID ያስገቡ።";
+      if (!val) {
+        document.getElementById("status-msg").textContent = "እባክዎ የTransaction ID ያስገቡ።";
+        return;
+      }
+      if (currentUserId) {
+        await fetch(`${DB_URL}/deposits/${currentUserId}.json`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tx: val, name: currentUserName, time: Date.now(), status: "pending" })
+        });
+      }
+      document.getElementById("status-msg").textContent = `ገቢ ጥያቄ ተልኳል (${val}) — አድሚኑ ሲያጸድቅ ሂሳብ ይጨምራል።`;
     }
 
-    function submitWithdraw() {
+    async function submitWithdraw() {
       const val = document.getElementById("tx-input").value.trim();
-      document.getElementById("status-msg").textContent = val
-        ? `ወጪ ጥያቄ ተመዝግቧል (${val})።`
-        : "እባክዎ የመቀበያ ስልክ/አካውንት ያስገቡ።";
+      if (!val) {
+        document.getElementById("status-msg").textContent = "እባክዎ የመቀበያ ስልክ/አካውንት ያስገቡ።";
+        return;
+      }
+      if (currentUserId) {
+        await fetch(`${DB_URL}/withdrawals/${currentUserId}.json`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ account: val, name: currentUserName, balance: currentBalance, time: Date.now(), status: "pending" })
+        });
+      }
+      document.getElementById("status-msg").textContent = `ወጪ ጥያቄ ተልኳል (${val})።`;
     }
 
     generateBoard(1);

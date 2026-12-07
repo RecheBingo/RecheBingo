@@ -47,6 +47,15 @@
       color: #111827;
       font-weight: bold;
     }
+    .numbers-tracker {
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 10px;
+      background-color: #f9fafb;
+      color: #111827;
+      font-size: 14px;
+    }
     h1, h2, h3, p {
       margin-top: 0;
       color: #111827;
@@ -63,13 +72,19 @@
       padding: 10px 4px;
       text-align: center;
       font-weight: bold;
-      background-color: #f9fafb;
+      background-color: #ffffff;
       color: #111827;
       cursor: pointer;
+    }
+    .cell.called-hit {
+      border: 2px solid #111827;
+      background-color: #e5e7eb;
+      color: #111827;
     }
     .cell.marked {
       background-color: #111827;
       color: #ffffff;
+      border-color: #111827;
     }
     .selector-grid {
       display: grid;
@@ -147,7 +162,13 @@
     <button class="action-btn" onclick="callNextNumber()">ቁጥር ጥራ (Call)</button>
     <button class="action-btn" onclick="claimBingoAndClose()">🏆 BINGO! (ዝጋ)</button>
     <button class="secondary-btn" onclick="resetBoard()">አድስ</button>
-    <p id="called-display" style="margin-top:10px;">የተጠራ ቁጥር፦ -</p>
+    <p id="called-display" style="margin-top:10px; font-weight:bold;">የተጠራ ቁጥር፦ -</p>
+
+    <div class="numbers-tracker">
+      <p id="called-list" style="margin-bottom:6px;"><b>የተጠሩ ቁጥሮች (0):</b> -</p>
+      <p id="remaining-summary" style="margin-bottom:0;"><b>የቀሩ ቁጥሮች (75):</b> 1 – 75 ገና አልተጠሩም</p>
+    </div>
+
     <div id="bingo-cards-container"></div>
     <div id="bingo-result" class="win-banner" style="display:none;"></div>
   </div>
@@ -175,7 +196,7 @@
     let roundClosed = false;
     let stakePaidForRound = false;
     let currentRoundStake = 0;
-    const calledNumbers = new Set();
+    const calledNumbers = [];
     const selectedCards = [];
 
     function formatCardNum(num) {
@@ -279,6 +300,32 @@
       document.getElementById("admin-msg").textContent = `✅ የ ID ${uid} Balance ወደ ${amt} ብር ተስተካክሏል።`;
     }
 
+    function updateNumbersTrackerAndBoards() {
+      const calledSet = new Set(calledNumbers);
+      const remainingNums = [];
+      for (let n = 1; n <= 75; n++) {
+        if (!calledSet.has(n)) remainingNums.push(n);
+      }
+
+      document.getElementById("called-list").innerHTML =
+        `<b>የተጠሩ ቁጥሮች (${calledNumbers.length}):</b> ${calledNumbers.length > 0 ? calledNumbers.join(", ") : "-"}`;
+
+      document.getElementById("remaining-summary").innerHTML =
+        `<b>የቀሩ ቁጥሮች (${remainingNums.length}):</b> ${remainingNums.length === 75 ? "1 – 75 ገና አልተጠሩም" : (remainingNums.length > 0 ? remainingNums.join(", ") : "ሁሉም 75 ቁጥሮች ተጠርተዋል")}`;
+
+      document.querySelectorAll("#bingo-cards-container .cell").forEach(cell => {
+        if (cell.dataset.isFree === "true") return;
+        const cellNum = Number(cell.dataset.num);
+        if (calledSet.has(cellNum)) {
+          cell.classList.add("called-hit");
+          cell.dataset.status = "called";
+        } else {
+          cell.classList.remove("called-hit");
+          cell.dataset.status = "remaining";
+        }
+      });
+    }
+
     const selectorEl = document.getElementById("card-selector");
     for (let i = 1; i <= 500; i++) {
       const label = formatCardNum(i);
@@ -323,6 +370,7 @@
 
       let s = cardNum * 97 + 13;
       const used = new Set();
+      const calledSet = new Set(calledNumbers);
 
       for (let r = 0; r < 5; r++) {
         for (let c = 0; c < 5; c++) {
@@ -332,6 +380,8 @@
           cell.dataset.col = c;
           if (r === 2 && c === 2) {
             cell.textContent = "FREE";
+            cell.dataset.isFree = "true";
+            cell.dataset.status = "called";
             cell.classList.add("marked");
           } else {
             let num;
@@ -341,6 +391,14 @@
             } while (used.has(num));
             used.add(num);
             cell.textContent = num;
+            cell.dataset.num = num;
+            cell.dataset.isFree = "false";
+            if (calledSet.has(num)) {
+              cell.classList.add("called-hit");
+              cell.dataset.status = "called";
+            } else {
+              cell.dataset.status = "remaining";
+            }
           }
           cell.onclick = () => {
             if (roundClosed) return;
@@ -472,20 +530,26 @@
         }
       }
 
+      const calledSet = new Set(calledNumbers);
+      if (calledSet.size >= 75) {
+        calledNumbers.length = 0;
+        calledSet.clear();
+      }
       let num;
-      if (calledNumbers.size >= 75) calledNumbers.clear();
       do {
         num = Math.floor(Math.random() * 75) + 1;
-      } while (calledNumbers.has(num));
-      calledNumbers.add(num);
+      } while (calledSet.has(num));
+
+      calledNumbers.push(num);
       document.getElementById("called-display").textContent = `የተጠራ ቁጥር፦ ${num}`;
+      updateNumbersTrackerAndBoards();
     }
 
     function resetBoard() {
       roundClosed = false;
       stakePaidForRound = false;
       currentRoundStake = 0;
-      calledNumbers.clear();
+      calledNumbers.length = 0;
       selectedCards.length = 0;
       document.querySelectorAll(".card-num-btn").forEach(b => b.classList.remove("selected"));
       document.getElementById("called-display").textContent = "የተጠራ ቁጥር፦ -";
@@ -494,6 +558,7 @@
       resBox.textContent = "";
       updateStakeText();
       renderAllBingoCards();
+      updateNumbersTrackerAndBoards();
     }
 
     async function submitDeposit() {
@@ -562,6 +627,7 @@
     }
 
     renderAllBingoCards();
+    updateNumbersTrackerAndBoards();
   </script>
 </body>
 </html>

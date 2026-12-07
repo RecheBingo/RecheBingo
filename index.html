@@ -42,7 +42,7 @@
       border: 2px solid #111827;
       border-radius: 10px;
       padding: 12px;
-      margin-top: 10px;
+      margin-top: 14px;
       background-color: #f3f4f6;
       color: #111827;
       font-weight: bold;
@@ -231,8 +231,8 @@
     </div>
 
     <div class="numbers-tracker">
-      <p id="called-list" style="margin-bottom:6px;"><b>የተጠሩ ጥሪዎች (0):</b> -</p>
-      <p id="remaining-summary" style="margin-bottom:0;"><b>የቀሩ ጥሪዎች (75):</b> 75 ጥሪዎች ገና አልተጠሩም</p>
+      <p id="called-list" style="margin-bottom:6px;"><b>የተጠሩ ቁጥሮች (0):</b> -</p>
+      <p id="remaining-summary" style="margin-bottom:0;"><b>የቀሩ ቁጥሮች (75):</b> 75 ቁጥሮች ገና አልተጠሩም</p>
     </div>
 
     <div id="bingo-cards-container"></div>
@@ -274,7 +274,7 @@
     let countdownTimerId = null;
     let autoCallerTimerId = null;
 
-    const calledCalls = [];
+    const calledNumbers = [];
     const selectedCards = [];
 
     function formatCardNum(num) {
@@ -379,19 +379,19 @@
     }
 
     function updateNumbersTrackerAndBoards() {
-      const calledSet = new Set(calledCalls);
-      const remainingCount = Math.max(0, TOTAL_CALLS - calledCalls.length);
+      const calledSet = new Set(calledNumbers);
+      const remainingCount = Math.max(0, TOTAL_CALLS - calledNumbers.length);
 
       document.getElementById("called-list").innerHTML =
-        `<b>የተጠሩ ጥሪዎች (${calledCalls.length}):</b> ${calledCalls.length > 0 ? calledCalls.join(", ") : "-"}`;
+        `<b>የተጠሩ ቁጥሮች (${calledNumbers.length}):</b> ${calledNumbers.length > 0 ? calledNumbers.join(", ") : "-"}`;
 
       document.getElementById("remaining-summary").innerHTML =
-        `<b>የቀሩ ጥሪዎች (${remainingCount}):</b> ${remainingCount === TOTAL_CALLS ? "75 ጥሪዎች ገና አልተጠሩም" : (remainingCount > 0 ? `${remainingCount} ጥሪዎች ቀርተዋል` : "ሁሉም ጥሪዎች ተጠርተዋል")}`;
+        `<b>የቀሩ ቁጥሮች (${remainingCount}):</b> ${remainingCount === TOTAL_CALLS ? "75 ቁጥሮች ገና አልተጠሩም" : (remainingCount > 0 ? `${remainingCount} ቁጥሮች ቀርተዋል` : "ሁሉም ቁጥሮች ተጠርተዋል")}`;
 
       document.querySelectorAll("#bingo-cards-container .cell").forEach(cell => {
         if (cell.dataset.isFree === "true") return;
-        const callCode = cell.dataset.callCode;
-        if (calledSet.has(callCode)) {
+        const cellNum = Number(cell.dataset.num);
+        if (calledSet.has(cellNum)) {
           cell.classList.add("called-hit");
           cell.dataset.status = "called";
         } else {
@@ -453,7 +453,7 @@
       const gridEl = document.createElement("div");
       gridEl.className = "grid-5x5";
 
-      const calledSet = new Set(calledCalls);
+      const calledSet = new Set(calledNumbers);
       const colUsed = BINGO_LETTERS.map(() => new Set());
       const colGrid = Array.from({ length: 5 }, (_, c) => {
         let s = cardNum * 97 + (c + 1) * 31 + 13;
@@ -482,13 +482,11 @@
             cell.dataset.status = "called";
             cell.classList.add("marked");
           } else {
-            const letter = BINGO_LETTERS[c];
             const num = colGrid[c][r];
-            const callCode = `${letter}${num}`;
-            cell.textContent = callCode;
-            cell.dataset.callCode = callCode;
+            cell.textContent = String(num);
+            cell.dataset.num = String(num);
             cell.dataset.isFree = "false";
-            if (calledSet.has(callCode)) {
+            if (calledSet.has(num)) {
               cell.classList.add("called-hit");
               cell.dataset.status = "called";
             } else {
@@ -563,12 +561,14 @@
 
       if (roundClosed) {
         resBox.textContent = "Good Bingo! 🏆 ጨዋታው ተዘግቷል። አዲስ ዙር ለመጀመር 'አድስ' ይንኩ።";
+        resBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
         return;
       }
 
       const winningCardNum = findWinningCardNumber();
       if (!winningCardNum) {
         resBox.textContent = "❌ በተመረጡት ካርቴላዎች ላይ የተሟላ መስመር (አግድም፣ ቋሚ ወይም ሰያፍ) አልተገኘም።";
+        resBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
         return;
       }
 
@@ -586,6 +586,7 @@
       const cardLabel = formatCardNum(winningCardNum);
       resBox.textContent =
         `Good Bingo! 🏆 ካርቴላ #${cardLabel} አሸንፏል! ሽልማት፦ +${prize} ብር | ጨዋታው ተዘግቷል።`;
+      resBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
       if (currentUserId) {
         try {
@@ -643,21 +644,19 @@
         }
       }
 
-      const calledSet = new Set(calledCalls);
+      const calledSet = new Set(calledNumbers);
       if (calledSet.size >= TOTAL_CALLS) {
-        calledCalls.length = 0;
+        calledNumbers.length = 0;
         calledSet.clear();
       }
 
-      let callCode;
+      let num;
       do {
-        const letter = BINGO_LETTERS[Math.floor(Math.random() * BINGO_LETTERS.length)];
-        const num = Math.floor(Math.random() * 15) + 1;
-        callCode = `${letter}${num}`;
-      } while (calledSet.has(callCode));
+        num = Math.floor(Math.random() * 15) + 1;
+      } while (calledSet.has(num));
 
-      calledCalls.push(callCode);
-      document.getElementById("called-display").textContent = `የተጠራ ቁጥር፦ ${callCode}`;
+      calledNumbers.push(num);
+      document.getElementById("called-display").textContent = `የተጠራ ቁጥር፦ ${num}`;
       updateNumbersTrackerAndBoards();
     }
 
@@ -717,7 +716,7 @@
       currentRoundStake = 0;
       autoCallingEnabled = true;
       updateAutoButtonText();
-      calledCalls.length = 0;
+      calledNumbers.length = 0;
       selectedCards.length = 0;
       document.querySelectorAll(".card-num-btn").forEach(b => b.classList.remove("selected"));
       document.getElementById("called-display").textContent = "የተጠራ ቁጥር፦ -";

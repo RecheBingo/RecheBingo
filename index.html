@@ -47,6 +47,15 @@
       color: #111827;
       font-weight: bold;
     }
+    .timer-banner {
+      border: 1px solid #9ca3af;
+      border-radius: 10px;
+      padding: 10px;
+      margin: 8px 0 10px 0;
+      background-color: #f9fafb;
+      color: #111827;
+      font-weight: bold;
+    }
     .numbers-tracker {
       border: 1px solid #d1d5db;
       border-radius: 10px;
@@ -194,8 +203,9 @@
 
   <div class="card-box">
     <h3>ካርቴላ ይምረጡ (01 – 500፣ እስከ 2)</h3>
+    <div id="phase-timer" class="timer-banner">⏳ ካርቴላ መምረጫ ጊዜ፦ 20 ሰከንድ ቀርቷል</div>
     <div id="card-selector" class="selector-grid"></div>
-    <button class="action-btn" onclick="callNextNumber()">ቁጥር ጥራ (Call)</button>
+    <button id="toggle-auto-btn" class="action-btn" onclick="toggleAutoCaller()">⏸ Auto አቁም</button>
     <button class="action-btn" onclick="claimBingoAndClose()">🏆 BINGO! (ዝጋ)</button>
     <button class="secondary-btn" onclick="resetBoard()">አድስ</button>
     <p id="called-display" style="margin-top:10px; font-weight:bold;">የተጠራ ቁጥር፦ -</p>
@@ -230,6 +240,8 @@
     const ADMIN_ID = 7253155766;
     const CARD_PRICE = 10;
     const MAX_CARDS = 2;
+    const SELECTION_SECONDS = 20;
+    const AUTO_CALL_INTERVAL_MS = 3000;
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 
     let currentUserId = null;
@@ -239,6 +251,13 @@
     let roundClosed = false;
     let stakePaidForRound = false;
     let currentRoundStake = 0;
+
+    let selectionSecondsLeft = SELECTION_SECONDS;
+    let selectionPhaseActive = true;
+    let autoCallingEnabled = true;
+    let countdownTimerId = null;
+    let autoCallerTimerId = null;
+
     const calledNumbers = [];
     const selectedCards = [];
 
@@ -378,7 +397,7 @@
       btn.dataset.cardNum = i;
       btn.textContent = label;
       btn.onclick = () => {
-        if (roundClosed || stakePaidForRound) return;
+        if (roundClosed || stakePaidForRound || !selectionPhaseActive) return;
         const idx = selectedCards.indexOf(i);
         if (idx !== -1) {
           selectedCards.splice(idx, 1);
@@ -494,6 +513,17 @@
       return null;
     }
 
+    function stopAllTimers() {
+      if (countdownTimerId) {
+        clearInterval(countdownTimerId);
+        countdownTimerId = null;
+      }
+      if (autoCallerTimerId) {
+        clearInterval(autoCallerTimerId);
+        autoCallerTimerId = null;
+      }
+    }
+
     async function claimBingoAndClose() {
       const resBox = document.getElementById("bingo-result");
       resBox.style.display = "block";
@@ -513,6 +543,10 @@
       const prize = Math.round(pot * 0.5);
 
       roundClosed = true;
+      autoCallingEnabled = false;
+      stopAllTimers();
+      updateAutoButtonText();
+
       currentBalance += prize;
       renderPlayerInfo();
 
@@ -545,13 +579,16 @@
       }
     }
 
-    async function callNextNumber() {
-      if (roundClosed) return;
+    async function systemCallNextNumber() {
+      if (roundClosed || !autoCallingEnabled || selectionPhaseActive) return;
       const resBox = document.getElementById("bingo-result");
 
       if (!stakePaidForRound) {
         const stake = getStakeAmount();
         if (currentBalance < stake) {
+          autoCallingEnabled = false;
+          stopAllTimers();
+          updateAutoButtonText();
           resBox.style.display = "block";
           resBox.textContent = `❌ በቂ ቀሪ ሂሳብ የለዎትም። ለዚህ ዙር ${stake} ብር ያስፈልጋል (ቀሪ ሂሳብ፦ ${currentBalance} ብር)።`;
           return;
@@ -588,10 +625,62 @@
       updateNumbersTrackerAndBoards();
     }
 
+    function startAutoCallerLoop() {
+      if (autoCallerTimerId) clearInterval(autoCallerTimerId);
+      systemCallNextNumber();
+      autoCallerTimerId = setInterval(() => {
+        systemCallNextNumber();
+      }, AUTO_CALL_INTERVAL_MS);
+    }
+
+    function updateAutoButtonText() {
+      const btn = document.getElementById("toggle-auto-btn");
+      btn.textContent = autoCallingEnabled ? "⏸ Auto አቁም" : "▶ Auto ቀጥል";
+    }
+
+    function toggleAutoCaller() {
+      if (roundClosed) return;
+      autoCallingEnabled = !autoCallingEnabled;
+      updateAutoButtonText();
+      if (autoCallingEnabled && !selectionPhaseActive) {
+        startAutoCallerLoop();
+      } else if (!autoCallingEnabled && autoCallerTimerId) {
+        clearInterval(autoCallerTimerId);
+        autoCallerTimerId = null;
+      }
+    }
+
+    function startSelectionCountdown() {
+      stopAllTimers();
+      selectionSecondsLeft = SELECTION_SECONDS;
+      selectionPhaseActive = true;
+      document.getElementById("phase-timer").textContent =
+        `⏳ ካርቴላ መምረጫ ጊዜ፦ ${selectionSecondsLeft} ሰከንድ ቀርቷል`;
+
+      countdownTimerId = setInterval(() => {
+        selectionSecondsLeft -= 1;
+        if (selectionSecondsLeft > 0) {
+          document.getElementById("phase-timer").textContent =
+            `⏳ ካርቴላ መምረጫ ጊዜ፦ ${selectionSecondsLeft} ሰከንድ ቀርቷል`;
+        } else {
+          clearInterval(countdownTimerId);
+          countdownTimerId = null;
+          selectionPhaseActive = false;
+          document.getElementById("phase-timer").textContent =
+            "🎲 የመምረጫ ጊዜ አልቋል — ሲስተሙ በራሱ ቁጥር እየጠራ ነው!";
+          if (autoCallingEnabled && !roundClosed) {
+            startAutoCallerLoop();
+          }
+        }
+      }, 1000);
+    }
+
     function resetBoard() {
       roundClosed = false;
       stakePaidForRound = false;
       currentRoundStake = 0;
+      autoCallingEnabled = true;
+      updateAutoButtonText();
       calledNumbers.length = 0;
       selectedCards.length = 0;
       document.querySelectorAll(".card-num-btn").forEach(b => b.classList.remove("selected"));
@@ -602,6 +691,7 @@
       updateStakeText();
       renderAllBingoCards();
       updateNumbersTrackerAndBoards();
+      startSelectionCountdown();
     }
 
     async function submitDeposit() {
@@ -671,6 +761,7 @@
 
     renderAllBingoCards();
     updateNumbersTrackerAndBoards();
+    startSelectionCountdown();
   </script>
 </body>
 </html>

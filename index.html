@@ -70,21 +70,24 @@
       flex-wrap: wrap;
       gap: 8px;
       margin-top: 8px;
+      max-width: 100%;
       font-size: 13px;
       font-weight: 600;
     }
     .legend-item {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 4px 8px;
+      gap: 6px;
+      padding: 5px 10px;
       border-radius: 6px;
       border: 1px solid #d1d5db;
       background: #ffffff;
+      max-width: 100%;
     }
     .swatch {
       width: 14px;
       height: 14px;
+      min-width: 14px;
       border-radius: 4px;
       display: inline-block;
       border: 1px solid #374151;
@@ -92,10 +95,6 @@
     .swatch-matched {
       background-color: #16a34a;
       border-color: #14532d;
-    }
-    .swatch-unmatched {
-      background-color: #f3f4f6;
-      border-color: #9ca3af;
     }
     .swatch-marked {
       background-color: #111827;
@@ -126,21 +125,30 @@
       margin: 4px 0 0 0;
     }
     .cell {
-      border: 1px solid #9ca3af;
+      border: 1px solid #d1d5db;
       border-radius: 8px;
       padding: 10px 4px;
+      min-height: 38px;
       text-align: center;
       font-weight: bold;
-      background-color: #f9fafb;
+      background-color: #ffffff;
       color: #374151;
       cursor: pointer;
     }
+    .cell.unmatched-hidden {
+      visibility: hidden;
+      pointer-events: none;
+    }
     .cell.called-hit {
+      visibility: visible;
+      pointer-events: auto;
       background-color: #dcfce7;
       color: #14532d;
       border: 2px solid #16a34a;
     }
     .cell.marked {
+      visibility: visible;
+      pointer-events: auto;
       background-color: #111827;
       color: #ffffff;
       border: 2px solid #111827;
@@ -226,7 +234,6 @@
 
     <div class="color-legend">
       <span class="legend-item"><span class="swatch swatch-matched"></span> የተያያዘ (የተጠራ)</span>
-      <span class="legend-item"><span class="swatch swatch-unmatched"></span> ያልተያያዘ (የቀረ)</span>
       <span class="legend-item"><span class="swatch swatch-marked"></span> Marked / FREE</span>
     </div>
 
@@ -378,6 +385,29 @@
       document.getElementById("admin-msg").textContent = `✅ የ ID ${uid} Balance ወደ ${amt} ብር ተስተካክሏል።`;
     }
 
+    function applyCellVisibility(cell, calledSet) {
+      if (cell.dataset.isFree === "true") {
+        cell.classList.remove("unmatched-hidden");
+        cell.classList.add("marked");
+        return;
+      }
+      const cellNum = Number(cell.dataset.num);
+      const isMatched = calledSet.has(cellNum);
+      const isMarked = cell.classList.contains("marked");
+
+      if (isMatched || isMarked) {
+        cell.classList.remove("unmatched-hidden");
+        if (isMatched) {
+          cell.classList.add("called-hit");
+        }
+        cell.dataset.status = "called";
+      } else {
+        cell.classList.remove("called-hit");
+        cell.classList.add("unmatched-hidden");
+        cell.dataset.status = "unmatched-hidden";
+      }
+    }
+
     function updateNumbersTrackerAndBoards() {
       const calledSet = new Set(calledNumbers);
       const remainingCount = Math.max(0, TOTAL_CALLS - calledNumbers.length);
@@ -389,15 +419,7 @@
         `<b>የቀሩ ቁጥሮች (${remainingCount}):</b> ${remainingCount === TOTAL_CALLS ? "75 ቁጥሮች ገና አልተጠሩም" : (remainingCount > 0 ? `${remainingCount} ቁጥሮች ቀርተዋል` : "ሁሉም ቁጥሮች ተጠርተዋል")}`;
 
       document.querySelectorAll("#bingo-cards-container .cell").forEach(cell => {
-        if (cell.dataset.isFree === "true") return;
-        const cellNum = Number(cell.dataset.num);
-        if (calledSet.has(cellNum)) {
-          cell.classList.add("called-hit");
-          cell.dataset.status = "called";
-        } else {
-          cell.classList.remove("called-hit");
-          cell.dataset.status = "remaining";
-        }
+        applyCellVisibility(cell, calledSet);
       });
     }
 
@@ -479,24 +501,19 @@
           if (r === 2 && c === 2) {
             cell.textContent = "FREE";
             cell.dataset.isFree = "true";
-            cell.dataset.status = "called";
             cell.classList.add("marked");
           } else {
             const num = colGrid[c][r];
             cell.textContent = String(num);
             cell.dataset.num = String(num);
             cell.dataset.isFree = "false";
-            if (calledSet.has(num)) {
-              cell.classList.add("called-hit");
-              cell.dataset.status = "called";
-            } else {
-              cell.dataset.status = "remaining";
-            }
+            applyCellVisibility(cell, calledSet);
           }
           cell.onclick = () => {
             if (roundClosed) return;
             if (!(r === 2 && c === 2)) {
               cell.classList.toggle("marked");
+              applyCellVisibility(cell, new Set(calledNumbers));
             }
           };
           gridEl.appendChild(cell);

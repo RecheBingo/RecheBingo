@@ -11,9 +11,11 @@ if not BOT_TOKEN:
 DB_URL = os.environ.get("DB_URL", "https://reche-bingo-default-rtdb.firebaseio.com").rstrip("/")
 MINI_APP_URL = os.environ.get("MINI_APP_URL", "https://demeke-bingo.github.io/reche-bingo/").strip()
 ADMIN_ID = int(os.environ.get("ADMIN_ID", "7253155766"))
+BOT_USERNAME = os.environ.get("BOT_USERNAME", "RecheBingoBot").lstrip("@").strip()
 
 TELEBIRR_ACC = "0931449126"
 CBE_ACC = "1000244697791"
+CHANNEL_URL = os.environ.get("CHANNEL_URL", "https://t.me/RecheBingo").strip()
 QUICK_AMOUNTS = ["100", "200", "500", "1,000", "2,500", "5,000"]
 
 bot = telebot.TeleBot(BOT_TOKEN, parse_mode="HTML")
@@ -62,32 +64,53 @@ def ensure_user_registered(message):
 
 
 def main_menu_keyboard(uid):
-    kb = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=2)
+    kb = types.ReplyKeyboardMarkup(resize_keyboard=True)
+
     if MINI_APP_URL.startswith("https://"):
-        play_btn = types.KeyboardButton("🎲 Play Reche Bingo", web_app=types.WebAppInfo(url=MINI_APP_URL))
+        kb.row(types.KeyboardButton("🎮 Play Reche Bingo", web_app=types.WebAppInfo(url=MINI_APP_URL)))
     else:
-        play_btn = types.KeyboardButton("🎲 Play Reche Bingo")
-    kb.add(play_btn)
-    kb.add(
+        kb.row(types.KeyboardButton("🎮 Play Reche Bingo"))
+
+    kb.row(
         types.KeyboardButton("💰 Deposit"),
-        types.KeyboardButton("💸 Withdraw")
+        types.KeyboardButton("🏧 Withdraw"),
     )
-    kb.add(types.KeyboardButton("💼 Balance"))
+    kb.row(types.KeyboardButton("💳 Check Balance"))
+    kb.row(
+        types.KeyboardButton("📣 Invite"),
+        types.KeyboardButton("📘 How To Play"),
+    )
+    kb.row(
+        types.KeyboardButton("☎️ Contact Us"),
+        types.KeyboardButton("👥 Join Us"),
+    )
+    kb.row(types.KeyboardButton("🎁 Transfer"))
+
     if uid == ADMIN_ID:
-        kb.add(types.KeyboardButton("🛡️ Admin Help"))
+        kb.row(types.KeyboardButton("🛡️ Admin Help"))
+
     return kb
 
 
 def amount_selector_keyboard():
-    kb = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=3)
-    kb.add(*[types.KeyboardButton(amt) for amt in QUICK_AMOUNTS])
-    kb.add(types.KeyboardButton("< Menu"))
+    kb = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    kb.row(
+        types.KeyboardButton("100"),
+        types.KeyboardButton("200"),
+        types.KeyboardButton("500"),
+    )
+    kb.row(
+        types.KeyboardButton("1,000"),
+        types.KeyboardButton("2,500"),
+        types.KeyboardButton("5,000"),
+    )
+    kb.row(types.KeyboardButton("< Menu"))
     return kb
 
 
 def back_menu_keyboard():
     kb = types.ReplyKeyboardMarkup(resize_keyboard=True)
-    kb.add(types.KeyboardButton("< Menu"))
+    kb.row(types.KeyboardButton("< Menu"))
     return kb
 
 
@@ -113,7 +136,7 @@ def handle_start(message):
         message.chat.id,
         f"🎲 እንኳን ወደ <b>Reche Bingo</b> በደህና መጡ!\n"
         f"ቀሪ ሂሳብዎ፦ <b>{bal:,} ETB</b>\n\n"
-        f"ለመጫወት <b>🎲 Play Reche Bingo</b> ይንኩ፣ ወይም <b>Deposit</b> / <b>Withdraw</b> ይምረጡ።",
+        f"ለመጫወት <b>🎮 Play Reche Bingo</b> ይንኩ።",
         reply_markup=main_menu_keyboard(uid),
     )
 
@@ -147,15 +170,76 @@ def handle_back_menu(message):
     send_main_menu(message.chat.id, message.from_user.id)
 
 
-@bot.message_handler(func=lambda m: m.text == "💼 Balance")
+@bot.message_handler(func=lambda m: m.text == "💳 Check Balance")
 def handle_balance(message):
     uid = message.from_user.id
     data = ensure_user_registered(message)
     bal = int(data.get("balance", 0))
     bot.send_message(
         message.chat.id,
-        f"💼 <b>የእርስዎ ሂሳብ</b>\nቀሪ ሂሳብ፦ <b>{bal:,} ETB</b>\nID፦ <code>{uid}</code>",
+        f"💳 <b>Check Balance</b>\nቀሪ ሂሳብ፦ <b>{bal:,} ETB</b>\nID፦ <code>{uid}</code>",
         reply_markup=main_menu_keyboard(uid),
+    )
+
+
+@bot.message_handler(func=lambda m: m.text == "📣 Invite")
+def handle_invite(message):
+    uid = message.from_user.id
+    invite_link = f"https://t.me/{BOT_USERNAME}?start={uid}"
+    bot.send_message(
+        message.chat.id,
+        f"📣 <b>Invite Friends</b>\nጓደኞችዎን በዚህ ሊንክ ይጋብዙ፦\n<code>{invite_link}</code>",
+        reply_markup=main_menu_keyboard(uid),
+    )
+
+
+@bot.message_handler(func=lambda m: m.text == "📘 How To Play")
+def handle_how_to_play(message):
+    uid = message.from_user.id
+    bot.send_message(
+        message.chat.id,
+        "📘 <b>How To Play Reche Bingo</b>\n"
+        "• 1 ካርቴላ = <b>10 ETB</b> (በአንድ ዙር እስከ <b>2 ካርቴላ</b> መምረጥ ይቻላል)\n"
+        "• ካርቴላ ለመምረጥ <b>20 ሰከንድ</b> ይሰጣል፣ ከዚያ ሲስተሙ በራሱ ቁጥር ይጠራል\n"
+        "• አግድም፣ ቋሚ ወይም ሰያፍ መስመር ሲሟላ <b>BINGO!</b> ይጫኑ — የሽልማቱ <b>50%</b> ለአሸናፊ ይሆናል",
+        reply_markup=main_menu_keyboard(uid),
+    )
+
+
+@bot.message_handler(func=lambda m: m.text == "☎️ Contact Us")
+def handle_contact_us(message):
+    uid = message.from_user.id
+    bot.send_message(
+        message.chat.id,
+        f"☎️ <b>Contact Us</b>\n"
+        f"• Telebirr፦ <code>{TELEBIRR_ACC}</code>\n"
+        f"• CBE፦ <code>{CBE_ACC}</code>\n"
+        f"• Admin ID፦ <code>{ADMIN_ID}</code>",
+        reply_markup=main_menu_keyboard(uid),
+    )
+
+
+@bot.message_handler(func=lambda m: m.text == "👥 Join Us")
+def handle_join_us(message):
+    uid = message.from_user.id
+    bot.send_message(
+        message.chat.id,
+        f"👥 <b>Join Us</b>\nየጨዋታ ማስታወቂያዎችን ለማግኘት ይቀላቀሉ፦\n{CHANNEL_URL}",
+        reply_markup=main_menu_keyboard(uid),
+    )
+
+
+@bot.message_handler(func=lambda m: m.text == "🎁 Transfer")
+def handle_transfer_start(message):
+    uid = message.from_user.id
+    data = ensure_user_registered(message)
+    bal = int(data.get("balance", 0))
+    user_sessions[uid] = {"step": "transfer_target"}
+    bot.send_message(
+        message.chat.id,
+        f"🎁 <b>Transfer Balance</b>\nቀሪ ሂሳብዎ፦ <b>{bal:,} ETB</b>\n\n"
+        f"ብር የሚልኩለትን ተጫዋች <b>Telegram ID</b> ይላኩ፦",
+        reply_markup=back_menu_keyboard(),
     )
 
 
@@ -183,7 +267,7 @@ def handle_deposit_menu(message):
     )
 
 
-@bot.message_handler(func=lambda m: m.text == "💸 Withdraw")
+@bot.message_handler(func=lambda m: m.text == "🏧 Withdraw")
 def handle_withdraw_menu(message):
     uid = message.from_user.id
     data = ensure_user_registered(message)
@@ -191,7 +275,7 @@ def handle_withdraw_menu(message):
     user_sessions[uid] = {"step": "withdraw_amount"}
     bot.send_message(
         message.chat.id,
-        f"💸 <b>Withdraw</b>\n"
+        f"🏧 <b>Withdraw</b>\n"
         f"ቀሪ ሂሳብ፦ <b>{bal:,} ETB</b>\n\n"
         f"Choose an amount, or type one (50–500,000 ETB).",
         reply_markup=amount_selector_keyboard(),
@@ -209,6 +293,50 @@ def handle_session_or_fallback(message):
         return
 
     step = session.get("step")
+
+    if step == "transfer_target":
+        if not text.isdigit() or int(text) == uid:
+            bot.send_message(message.chat.id, "❌ ትክክለኛ የተቀባይ Telegram ID ያስገቡ።", reply_markup=back_menu_keyboard())
+            return
+        session["target_uid"] = int(text)
+        session["step"] = "transfer_amount"
+        bot.send_message(
+            message.chat.id,
+            f"🎁 ወደ <code>{text}</code> የሚተላለፈውን የብር መጠን (ETB) ይጻፉ፦",
+            reply_markup=back_menu_keyboard(),
+        )
+        return
+
+    if step == "transfer_amount":
+        amt = parse_amount(text)
+        if amt is None:
+            bot.send_message(message.chat.id, "❌ ትክክለኛ የብር መጠን ያስገቡ።", reply_markup=back_menu_keyboard())
+            return
+        sender_data = get_user_data(uid)
+        sender_bal = int(sender_data.get("balance", 0))
+        if amt > sender_bal:
+            bot.send_message(message.chat.id, f"❌ ቀሪ ሂሳብዎ (<b>{sender_bal:,} ETB</b>) በቂ አይደለም።", reply_markup=back_menu_keyboard())
+            return
+        target_uid = session.get("target_uid")
+        target_data = get_user_data(target_uid)
+        target_bal = int(target_data.get("balance", 0))
+
+        new_sender_bal = max(0, sender_bal - amt)
+        new_target_bal = target_bal + amt
+        save_user_data(uid, {"balance": new_sender_bal})
+        save_user_data(target_uid, {"balance": new_target_bal})
+
+        try:
+            bot.send_message(target_uid, f"🎁 ከ <code>{uid}</code> <b>+{amt:,} ETB</b> ተልኮልዎታል። አዲስ ሂሳብ፦ <b>{new_target_bal:,} ETB</b>")
+        except Exception:
+            pass
+
+        send_main_menu(
+            message.chat.id,
+            uid,
+            f"✅ <b>{amt:,} ETB</b> ወደ <code>{target_uid}</code> ተላልፏል።\nአዲስ ቀሪ ሂሳብዎ፦ <b>{new_sender_bal:,} ETB</b>",
+        )
+        return
 
     if step == "deposit_amount":
         amt = parse_amount(text)
@@ -293,7 +421,7 @@ def handle_session_or_fallback(message):
         session["step"] = "withdraw_account"
         bot.send_message(
             message.chat.id,
-            f"💸 የተመረጠ የወጪ መጠን፦ <b>{amt:,} ETB</b>\n\n"
+            f"🏧 የተመረጠ የወጪ መጠን፦ <b>{amt:,} ETB</b>\n\n"
             f"እባክዎ የሚቀበሉበትን <b>Telebirr ስልክ</b> ወይም <b>CBE አካውንት</b> ይላኩ፦",
             reply_markup=back_menu_keyboard(),
         )

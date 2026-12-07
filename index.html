@@ -105,11 +105,25 @@
       margin-top: 0;
       color: #111827;
     }
+    .bingo-header-5x5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin: 8px 0 4px 0;
+    }
+    .bingo-col-letter {
+      text-align: center;
+      font-weight: 800;
+      padding: 6px 2px;
+      border-radius: 6px;
+      background-color: #111827;
+      color: #ffffff;
+    }
     .grid-5x5 {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 6px;
-      margin: 8px 0 0 0;
+      margin: 4px 0 0 0;
     }
     .cell {
       border: 1px solid #9ca3af;
@@ -217,8 +231,8 @@
     </div>
 
     <div class="numbers-tracker">
-      <p id="called-list" style="margin-bottom:6px;"><b>የተጠሩ ቁጥሮች (0):</b> -</p>
-      <p id="remaining-summary" style="margin-bottom:0;"><b>የቀሩ ቁጥሮች (75):</b> 1 – 75 ገና አልተጠሩም</p>
+      <p id="called-list" style="margin-bottom:6px;"><b>የተጠሩ ጥሪዎች (0):</b> -</p>
+      <p id="remaining-summary" style="margin-bottom:0;"><b>የቀሩ ጥሪዎች (75):</b> 75 ጥሪዎች ገና አልተጠሩም</p>
     </div>
 
     <div id="bingo-cards-container"></div>
@@ -242,6 +256,8 @@
     const MAX_CARDS = 2;
     const SELECTION_SECONDS = 20;
     const AUTO_CALL_INTERVAL_MS = 3000;
+    const BINGO_LETTERS = ["B", "I", "N", "G", "O"];
+    const TOTAL_CALLS = 75;
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 
     let currentUserId = null;
@@ -258,7 +274,7 @@
     let countdownTimerId = null;
     let autoCallerTimerId = null;
 
-    const calledNumbers = [];
+    const calledCalls = [];
     const selectedCards = [];
 
     function formatCardNum(num) {
@@ -363,22 +379,19 @@
     }
 
     function updateNumbersTrackerAndBoards() {
-      const calledSet = new Set(calledNumbers);
-      const remainingNums = [];
-      for (let n = 1; n <= 75; n++) {
-        if (!calledSet.has(n)) remainingNums.push(n);
-      }
+      const calledSet = new Set(calledCalls);
+      const remainingCount = Math.max(0, TOTAL_CALLS - calledCalls.length);
 
       document.getElementById("called-list").innerHTML =
-        `<b>የተጠሩ ቁጥሮች (${calledNumbers.length}):</b> ${calledNumbers.length > 0 ? calledNumbers.join(", ") : "-"}`;
+        `<b>የተጠሩ ጥሪዎች (${calledCalls.length}):</b> ${calledCalls.length > 0 ? calledCalls.join(", ") : "-"}`;
 
       document.getElementById("remaining-summary").innerHTML =
-        `<b>የቀሩ ቁጥሮች (${remainingNums.length}):</b> ${remainingNums.length === 75 ? "1 – 75 ገና አልተጠሩም" : (remainingNums.length > 0 ? remainingNums.join(", ") : "ሁሉም 75 ቁጥሮች ተጠርተዋል")}`;
+        `<b>የቀሩ ጥሪዎች (${remainingCount}):</b> ${remainingCount === TOTAL_CALLS ? "75 ጥሪዎች ገና አልተጠሩም" : (remainingCount > 0 ? `${remainingCount} ጥሪዎች ቀርተዋል` : "ሁሉም ጥሪዎች ተጠርተዋል")}`;
 
       document.querySelectorAll("#bingo-cards-container .cell").forEach(cell => {
         if (cell.dataset.isFree === "true") return;
-        const cellNum = Number(cell.dataset.num);
-        if (calledSet.has(cellNum)) {
+        const callCode = cell.dataset.callCode;
+        if (calledSet.has(callCode)) {
           cell.classList.add("called-hit");
           cell.dataset.status = "called";
         } else {
@@ -427,12 +440,35 @@
       title.textContent = `ካርቴላ #${formatCardNum(cardNum)}`;
       wrapper.appendChild(title);
 
+      const headerRow = document.createElement("div");
+      headerRow.className = "bingo-header-5x5";
+      BINGO_LETTERS.forEach(letter => {
+        const lBox = document.createElement("div");
+        lBox.className = "bingo-col-letter";
+        lBox.textContent = letter;
+        headerRow.appendChild(lBox);
+      });
+      wrapper.appendChild(headerRow);
+
       const gridEl = document.createElement("div");
       gridEl.className = "grid-5x5";
 
-      let s = cardNum * 97 + 13;
-      const used = new Set();
-      const calledSet = new Set(calledNumbers);
+      const calledSet = new Set(calledCalls);
+      const colUsed = BINGO_LETTERS.map(() => new Set());
+      const colGrid = Array.from({ length: 5 }, (_, c) => {
+        let s = cardNum * 97 + (c + 1) * 31 + 13;
+        const nums = [];
+        for (let r = 0; r < 5; r++) {
+          let n;
+          do {
+            s = (s * 1103515245 + 12345) & 0x7fffffff;
+            n = (s % 15) + 1;
+          } while (colUsed[c].has(n));
+          colUsed[c].add(n);
+          nums.push(n);
+        }
+        return nums;
+      });
 
       for (let r = 0; r < 5; r++) {
         for (let c = 0; c < 5; c++) {
@@ -446,16 +482,13 @@
             cell.dataset.status = "called";
             cell.classList.add("marked");
           } else {
-            let num;
-            do {
-              s = (s * 1103515245 + 12345) & 0x7fffffff;
-              num = (s % 75) + 1;
-            } while (used.has(num));
-            used.add(num);
-            cell.textContent = num;
-            cell.dataset.num = num;
+            const letter = BINGO_LETTERS[c];
+            const num = colGrid[c][r];
+            const callCode = `${letter}${num}`;
+            cell.textContent = callCode;
+            cell.dataset.callCode = callCode;
             cell.dataset.isFree = "false";
-            if (calledSet.has(num)) {
+            if (calledSet.has(callCode)) {
               cell.classList.add("called-hit");
               cell.dataset.status = "called";
             } else {
@@ -610,18 +643,21 @@
         }
       }
 
-      const calledSet = new Set(calledNumbers);
-      if (calledSet.size >= 75) {
-        calledNumbers.length = 0;
+      const calledSet = new Set(calledCalls);
+      if (calledSet.size >= TOTAL_CALLS) {
+        calledCalls.length = 0;
         calledSet.clear();
       }
-      let num;
-      do {
-        num = Math.floor(Math.random() * 75) + 1;
-      } while (calledSet.has(num));
 
-      calledNumbers.push(num);
-      document.getElementById("called-display").textContent = `የተጠራ ቁጥር፦ ${num}`;
+      let callCode;
+      do {
+        const letter = BINGO_LETTERS[Math.floor(Math.random() * BINGO_LETTERS.length)];
+        const num = Math.floor(Math.random() * 15) + 1;
+        callCode = `${letter}${num}`;
+      } while (calledSet.has(callCode));
+
+      calledCalls.push(callCode);
+      document.getElementById("called-display").textContent = `የተጠራ ቁጥር፦ ${callCode}`;
       updateNumbersTrackerAndBoards();
     }
 
@@ -681,7 +717,7 @@
       currentRoundStake = 0;
       autoCallingEnabled = true;
       updateAutoButtonText();
-      calledNumbers.length = 0;
+      calledCalls.length = 0;
       selectedCards.length = 0;
       document.querySelectorAll(".card-num-btn").forEach(b => b.classList.remove("selected"));
       document.getElementById("called-display").textContent = "የተጠራ ቁጥር፦ -";

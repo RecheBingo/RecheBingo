@@ -1,4 +1,4 @@
-import os
+import time
 import requests
 import telebot
 from telebot.types import (
@@ -8,16 +8,16 @@ from telebot.types import (
 )
 
 # ====== የReche Bingo መቼቶች ======
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "YOUR_BOT_TOKEN_HERE")
-WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://YOUR_USERNAME.github.io/YOUR_REPO/")
+BOT_TOKEN = "9024782426:AAH_-2atxvUXsaxjFd7D1SVPZQZThzy3LUI".strip().replace(" ", "")
+WEBAPP_URL = "https://rechebingo.github.io/RecheBingo/".strip()
 DB_URL = "https://reche-bingo-default-rtdb.firebaseio.com"
 
-TELEBIRR_PHONE = "0924559663"
+TELEBIRR_PHONE = "0931449126"
 TELEBIRR_NAME = "Demeke Neguse"
 CBE_ACCOUNT = "1000244697791"
 CBE_NAME = "Demeke Neguse"
-GROUP_LINK = "https://t.me/YOUR_GROUP_USERNAME"
-ADMIN_USERNAME = "@YOUR_ADMIN_USERNAME"
+GROUP_LINK = "https://t.me/RecheBingoBot"
+ADMIN_USERNAME = "@RecheBingoBot"
 # ==================================
 
 bot = telebot.TeleBot(BOT_TOKEN)
@@ -36,8 +36,8 @@ def get_user_balance(tg_id: int, full_name: str) -> int:
                 json={"name": full_name, "balance": 0},
                 timeout=8,
             )
-    except Exception:
-        pass
+    except Exception as e:
+        print("DB balance check error:", e)
     return max(0, bal)
 
 
@@ -60,6 +60,7 @@ def main_menu_keyboard() -> ReplyKeyboardMarkup:
 
 @bot.message_handler(commands=["start"])
 def handle_start(message):
+    print("GOT START:", message.chat.id)
     u = message.from_user
     full_name = " ".join([x for x in [u.first_name, u.last_name] if x]) or (u.username or "ተጫዋች")
     bal = get_user_balance(u.id, full_name)
@@ -145,4 +146,9 @@ def handle_contact(message):
 
 if __name__ == "__main__":
     bot.remove_webhook()
-    bot.infinity_polling(skip_pending=True)
+    while True:
+        try:
+            bot.infinity_polling(skip_pending=True, timeout=20, long_polling_timeout=20)
+        except Exception as e:
+            print("Polling error, retrying in 3s:", e)
+            time.sleep(3)

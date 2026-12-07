@@ -147,7 +147,8 @@
   <div class="card-box">
     <h3>💳 ገቢ / ወጪ (Telebirr / CBE Birr)</h3>
     <p>Telebirr: <b>0931449126</b> | CBE: <b>1000244697791</b></p>
-    <input id="tx-input" type="text" placeholder="የTransaction ID ወይም ስልክ/አካውንት ያስገቡ" />
+    <input id="tx-input" type="text" placeholder="ለገቢ፦ Transaction ID | ለወጪ፦ ስልክ ወይም CBE አካውንት" />
+    <input id="wd-amount-input" type="number" placeholder="ለወጪ የሚወጣ የብር መጠን (ለምሳሌ 20)" />
     <button class="action-btn" onclick="submitDeposit()">+ ገቢ (Deposit)</button>
     <button class="secondary-btn" onclick="submitWithdraw()">- ወጪ (Withdraw)</button>
     <p id="status-msg" style="margin-top:8px;"></p>
@@ -429,19 +430,52 @@
     }
 
     async function submitWithdraw() {
-      const val = document.getElementById("tx-input").value.trim();
-      if (!val) {
-        document.getElementById("status-msg").textContent = "እባክዎ የመቀበያ ስልክ/አካውንት ያስገቡ።";
+      const accVal = document.getElementById("tx-input").value.trim();
+      const wdAmt = Math.round(Number(document.getElementById("wd-amount-input").value.trim()));
+
+      if (!accVal) {
+        document.getElementById("status-msg").textContent = "እባክዎ የመቀበያ ስልክ ወይም CBE አካውንት ያስገቡ።";
         return;
       }
-      if (currentUserId) {
-        await fetch(`${DB_URL}/withdrawals/${currentUserId}.json`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ account: val, name: currentUserName, balance: currentBalance, time: Date.now(), status: "pending" })
-        });
+      if (!wdAmt || isNaN(wdAmt) || wdAmt <= 0) {
+        document.getElementById("status-msg").textContent = "እባክዎ ትክክለኛ የወጪ የብር መጠን ያስገቡ።";
+        return;
       }
-      document.getElementById("status-msg").textContent = `ወጪ ጥያቄ ተልኳል (${val})።`;
+      if (wdAmt > currentBalance) {
+        document.getElementById("status-msg").textContent = `❌ ቀሪ ሂሳብዎ (${currentBalance} ብር) ከወጪ መጠኑ (${wdAmt} ብር) ያንሳል።`;
+        return;
+      }
+
+      currentBalance = Math.max(0, currentBalance - wdAmt);
+      renderPlayerInfo();
+
+      if (currentUserId) {
+        try {
+          await fetch(`${DB_URL}/users/${currentUserId}.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ balance: currentBalance })
+          });
+          await fetch(`${DB_URL}/withdrawals/${currentUserId}.json`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              account: accVal,
+              amount: wdAmt,
+              name: currentUserName,
+              remainingBalance: currentBalance,
+              time: Date.now(),
+              status: "pending"
+            })
+          });
+        } catch (err) {
+          console.error("Failed to process withdrawal:", err);
+        }
+      }
+
+      document.getElementById("wd-amount-input").value = "";
+      document.getElementById("status-msg").textContent =
+        `✅ የ ${wdAmt} ብር ወጪ ተቀንሷል (${accVal})። አዲስ ቀሪ ሂሳብ፦ ${currentBalance} ብር።`;
     }
 
     generateBoard(1);

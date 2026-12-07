@@ -97,6 +97,7 @@
       grid-template-columns: 1.1fr 1.9fr;
       gap: 10px;
       align-items: start;
+      margin-top: 10px;
     }
     .master-board {
       background: #0f1624;
@@ -316,10 +317,6 @@
       <button id="toggle-sound-btn" class="btn-dark" onclick="toggleSound()">🔊 Sound ON</button>
       <button class="btn-dark" onclick="resetBoard()">↻ አድስ</button>
     </div>
-
-    <p id="called-history-line" class="sub-text" style="margin-top:10px; margin-bottom:10px;">
-      <b>የተጠሩ፦</b> -
-    </p>
 
     <div class="game-split">
       <div class="master-board">
@@ -568,9 +565,6 @@
 
     function updateNumbersTrackerAndBoards() {
       const calledSet = new Set(calledNumbers);
-      document.getElementById("called-history-line").innerHTML =
-        `<b>የተጠሩ (${calledNumbers.length}):</b> ${calledNumbers.length > 0 ? calledNumbers.join(", ") : "-"}`;
-
       buildMasterGrid75();
       updateTopStats();
 
@@ -699,4 +693,288 @@
 
     function boardHasWinningLine(boardWrapper) {
       const tiles = Array.from(boardWrapper.querySelectorAll(".tile"));
-      const grid = Array.from({ length
+      const grid = Array.from({ length: 5 }, () => Array(5).fill(false));
+      tiles.forEach(t => {
+        const r = Number(t.dataset.row);
+        const c = Number(t.dataset.col);
+        grid[r][c] = t.classList.contains("marked");
+      });
+
+      for (let i = 0; i < 5; i++) {
+        if (grid[i].every(Boolean)) return true;
+        if (grid.every(row => row[i])) return true;
+      }
+      if ([0, 1, 2, 3, 4].every(i => grid[i][i])) return true;
+      if ([0, 1, 2, 3, 4].every(i => grid[i][4 - i])) return true;
+      return false;
+    }
+
+    function findWinningCardNumber() {
+      const cardWrappers = Array.from(document.querySelectorAll("#bingo-cards-container .bingo-card-shell"));
+      for (const wrapper of cardWrappers) {
+        if (boardHasWinningLine(wrapper)) {
+          return Number(wrapper.dataset.cardNum);
+        }
+      }
+      return null;
+    }
+
+    function stopAllTimers() {
+      if (countdownTimerId) {
+        clearInterval(countdownTimerId);
+        countdownTimerId = null;
+      }
+      if (autoCallerTimerId) {
+        clearInterval(autoCallerTimerId);
+        autoCallerTimerId = null;
+      }
+    }
+
+    async function claimBingoAndClose() {
+      if (soundEnabled) ensureAudioContext();
+      const resBox = document.getElementById("bingo-result");
+      resBox.style.display = "block";
+
+      if (roundClosed) {
+        playBingoWinSound();
+        resBox.textContent = "Good Bingo! 🏆 ጨዋታው ተዘግቷል። አዲስ ዙር ለመጀመር '↻ አድስ' ይንኩ።";
+        return;
+      }
+
+      const winningCardNum = findWinningCardNumber();
+      if (!winningCardNum) {
+        resBox.textContent = "❌ በተመረጡት ካርቴላዎች ላይ የተሟላ መስመር አልተገኘም።";
+        return;
+      }
+
+      const pot = currentRoundStake > 0 ? currentRoundStake : getStakeAmount();
+      const prize = Math.round(pot * 0.5);
+
+      roundClosed = true;
+      autoCallingEnabled = false;
+      stopAllTimers();
+      updateAutoButtonText();
+
+      currentBalance += prize;
+      renderPlayerInfo();
+      playBingoWinSound();
+
+      const cardLabel = formatCardNum(winningCardNum);
+      resBox.textContent =
+        `Good Bingo! 🏆 ካርቴላ #${cardLabel} አሸንፏል! ሽልማት፦ +${prize} ETB | ጨዋታው ተዘግቷል።`;
+      resBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+      if (currentUserId) {
+        try {
+          await fetch(`${DB_URL}/users/${currentUserId}.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ balance: currentBalance })
+          });
+          await fetch(`${DB_URL}/winners.json`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              userId: currentUserId,
+              name: currentUserName,
+              card: cardLabel,
+              prize: prize,
+              message: "Good Bingo",
+              closedAt: Date.now()
+            })
+          });
+        } catch (err) {
+          console.error("Failed to save bingo win:", err);
+        }
+      }
+    }
+
+    async function systemCallNextNumber() {
+      if (roundClosed || !autoCallingEnabled || selectionPhaseActive) return;
+      const resBox = document.getElementById("bingo-result");
+
+      if (!stakePaidForRound) {
+        const stake = getStakeAmount();
+        if (currentBalance < stake) {
+          autoCallingEnabled = false;
+          stopAllTimers();
+          updateAutoButtonText();
+          resBox.style.display = "block";
+          resBox.textContent = `❌ በቂ ቀሪ ሂሳብ የለዎትም። ለዚህ ዙር ${stake} ETB ያስፈልጋል (ቀሪ ሂሳብ፦ ${currentBalance} ETB)።`;
+          return;
+        }
+        stakePaidForRound = true;
+        currentRoundStake = stake;
+        currentBalance = Math.max(0, currentBalance - stake);
+        renderPlayerInfo();
+        if (currentUserId) {
+          try {
+            await fetch(`${DB_URL}/users/${currentUserId}.json`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ balance: currentBalance })
+            });
+          } catch (err) {
+            console.error("Failed to deduct card stake:", err);
+          }
+        }
+      }
+
+      const calledSet = new Set(calledNumbers);
+      if (calledSet.size >= TOTAL_CALLS) {
+        calledNumbers.length = 0;
+        calledSet.clear();
+      }
+
+      let num;
+      do {
+        num = Math.floor(Math.random() * 75) + 1;
+      } while (calledSet.has(num));
+
+      calledNumbers.push(num);
+      document.getElementById("latest-call-banner").textContent = `የተጠራ ቁጥር፦ ${num}`;
+      playCallSound(num);
+      updateNumbersTrackerAndBoards();
+    }
+
+    function startAutoCallerLoop() {
+      if (autoCallerTimerId) clearInterval(autoCallerTimerId);
+      systemCallNextNumber();
+      autoCallerTimerId = setInterval(() => {
+        systemCallNextNumber();
+      }, AUTO_CALL_INTERVAL_MS);
+    }
+
+    function updateAutoButtonText() {
+      const btn = document.getElementById("toggle-auto-btn");
+      btn.textContent = autoCallingEnabled ? "⏸ Auto አቁም" : "▶ Auto ቀጥል";
+    }
+
+    function toggleAutoCaller() {
+      if (soundEnabled) ensureAudioContext();
+      if (roundClosed) return;
+      autoCallingEnabled = !autoCallingEnabled;
+      updateAutoButtonText();
+      if (autoCallingEnabled && !selectionPhaseActive) {
+        startAutoCallerLoop();
+      } else if (!autoCallingEnabled && autoCallerTimerId) {
+        clearInterval(autoCallerTimerId);
+        autoCallerTimerId = null;
+      }
+    }
+
+    function startSelectionCountdown() {
+      stopAllTimers();
+      selectionSecondsLeft = SELECTION_SECONDS;
+      selectionPhaseActive = true;
+      document.getElementById("phase-timer").textContent =
+        `⏳ ካርቴላ መምረጫ ጊዜ፦ ${selectionSecondsLeft} ሰከንድ ቀርቷል`;
+
+      countdownTimerId = setInterval(() => {
+        selectionSecondsLeft -= 1;
+        if (selectionSecondsLeft > 0) {
+          document.getElementById("phase-timer").textContent =
+            `⏳ ካርቴላ መምረጫ ጊዜ፦ ${selectionSecondsLeft} ሰከንድ ቀርቷል`;
+        } else {
+          clearInterval(countdownTimerId);
+          countdownTimerId = null;
+          selectionPhaseActive = false;
+          document.getElementById("phase-timer").textContent =
+            "🎲 የመምረጫ ጊዜ አልቋል — ሲስተሙ በራሱ ቁጥር እየጠራ ነው!";
+          if (autoCallingEnabled && !roundClosed) {
+            startAutoCallerLoop();
+          }
+        }
+      }, 1000);
+    }
+
+    function resetBoard() {
+      if (soundEnabled) ensureAudioContext();
+      roundClosed = false;
+      stakePaidForRound = false;
+      currentRoundStake = 0;
+      autoCallingEnabled = true;
+      updateAutoButtonText();
+      calledNumbers.length = 0;
+      selectedCards.length = 0;
+      document.querySelectorAll(".card-num-btn").forEach(b => b.classList.remove("selected"));
+      document.getElementById("latest-call-banner").textContent = "የተጠራ ቁጥር፦ -";
+      const resBox = document.getElementById("bingo-result");
+      resBox.style.display = "none";
+      resBox.textContent = "";
+      renderAllBingoCards();
+      updateNumbersTrackerAndBoards();
+      startSelectionCountdown();
+    }
+
+    async function submitDeposit() {
+      const val = document.getElementById("tx-input").value.trim();
+      if (!val) {
+        document.getElementById("status-msg").textContent = "እባክዎ Transaction ID ያስገቡ።";
+        return;
+      }
+      if (currentUserId) {
+        await fetch(`${DB_URL}/deposits/${currentUserId}.json`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tx: val, name: currentUserName, time: Date.now(), status: "pending" })
+        });
+      }
+      document.getElementById("status-msg").textContent = `ገቢ ጥያቄ ተልኳል (${val}) — አድሚኑ ሲያጸድቅ ሂሳብ ይጨምራል።`;
+    }
+
+    async function submitWithdraw() {
+      const accVal = document.getElementById("tx-input").value.trim();
+      const wdAmt = Math.round(Number(document.getElementById("wd-amount-input").value.trim()));
+
+      if (!accVal) {
+        document.getElementById("status-msg").textContent = "እባክዎ ስልክ ወይም CBE አካውንት ያስገቡ።";
+        return;
+      }
+      if (!wdAmt || isNaN(wdAmt) || wdAmt <= 0) {
+        document.getElementById("status-msg").textContent = "እባክዎ ትክክለኛ የወጪ የብር መጠን ያስገቡ።";
+        return;
+      }
+      if (wdAmt > currentBalance) {
+        document.getElementById("status-msg").textContent = `❌ ቀሪ ሂሳብዎ (${currentBalance} ETB) ከወጪ መጠኑ (${wdAmt} ETB) ያንሳል።`;
+        return;
+      }
+
+      currentBalance = Math.max(0, currentBalance - wdAmt);
+      renderPlayerInfo();
+
+      if (currentUserId) {
+        try {
+          await fetch(`${DB_URL}/users/${currentUserId}.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ balance: currentBalance })
+          });
+          await fetch(`${DB_URL}/withdrawals/${currentUserId}.json`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              account: accVal,
+              amount: wdAmt,
+              name: currentUserName,
+              remainingBalance: currentBalance,
+              time: Date.now(),
+              status: "pending"
+            })
+          });
+        } catch (err) {
+          console.error("Failed to process withdrawal:", err);
+        }
+      }
+
+      document.getElementById("wd-amount-input").value = "";
+      document.getElementById("status-msg").textContent =
+        `✅ የ ${wdAmt} ETB ወጪ ተቀንሷል (${accVal})። አዲስ ቀሪ ሂሳብ፦ ${currentBalance} ETB።`;
+    }
+
+    renderAllBingoCards();
+    updateNumbersTrackerAndBoards();
+    startSelectionCountdown();
+  </script>
+</body>
+</html>

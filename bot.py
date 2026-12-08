@@ -1,5 +1,6 @@
 import os
 import time
+import urllib.parse
 import requests
 import telebot
 from telebot import types
@@ -11,16 +12,24 @@ if not BOT_TOKEN:
 DB_URL = os.environ.get("DB_URL", "https://reche-bingo-default-rtdb.firebaseio.com").rstrip("/")
 MINI_APP_URL = os.environ.get("MINI_APP_URL", "https://demeke-bingo.github.io/reche-bingo/").strip()
 ADMIN_ID = int(os.environ.get("ADMIN_ID", "7253155766"))
-BOT_USERNAME = os.environ.get("BOT_USERNAME", "RecheBingoBot").lstrip("@").strip()
+BOT_USERNAME = os.environ.get("BOT_USERNAME", "wana_bingo_bot").lstrip("@").strip()
+CHANNEL_URL = os.environ.get("CHANNEL_URL", "https://t.me/wana_bingo_bot").strip()
 
 TELEBIRR_ACC = "0931449126"
 CBE_ACC = "1000244697791"
-CHANNEL_URL = os.environ.get("CHANNEL_URL", "https://t.me/RecheBingo").strip()
+REFERRAL_BONUS = 10
 
 bot = telebot.TeleBot(BOT_TOKEN, parse_mode="HTML")
 
-# user_id -> {"step": ..., "amount": int, "target_uid": int}
+# user_id -> {"step": str, "amount": int, "target_uid": int}
 user_sessions = {}
+
+
+def get_full_name(user):
+    if not user:
+        return "ተጫዋች"
+    parts = [p for p in [user.first_name, user.last_name] if p]
+    return " ".join(parts) or user.username or str(user.id)
 
 
 def parse_amount(text):
@@ -50,25 +59,51 @@ def save_user_data(user_id, payload):
         print("DB write error:", e)
 
 
-def ensure_user_registered(message):
-    uid = message.from_user.id
-    full_name = " ".join([p for p in [message.from_user.first_name, message.from_user.last_name] if p]) or message.from_user.username or str(uid)
+def register_user(user, referrer_id=None):
+    uid = int(user.id)
+    full_name = get_full_name(user)
     existing = get_user_data(uid)
-    if "balance" not in existing:
-        save_user_data(uid, {"name": full_name, "balance": 0})
-        existing["balance"] = 0
+    is_new = "balance" not in existing
+
+    if is_new:
+        initial_bal = 0
+        payload = {
+            "id": uid,
+            "name": full_name,
+            "username": user.username or "",
+            "balance": initial_bal,
+            "invitedBy": referrer_id if referrer_id and referrer_id != uid else None,
+            "createdAt": int(time.time() * 1000),
+        }
+        save_user_data(uid, payload)
+        existing = payload
+
+        if referrer_id and referrer_id != uid:
+            ref_data = get_user_data(referrer_id)
+            if "balance" in ref_data:
+                new_ref_bal = int(ref_data.get("balance", 0)) + REFERRAL_BONUS
+                save_user_data(referrer_id, {"balance": new_ref_bal})
+                try:
+                    bot.send_message(
+                        referrer_id,
+                        f"🎉 አዲስ ተጫዋች ({full_name}) በግብዣ ሊንክዎ ተመዝግቧል!\n"
+                        f"ቦነስ፦ <b>+{REFERRAL_BONUS:,} ETB</b> | አዲስ ሂሳብ፦ <b>{new_ref_bal:,} ETB</b>",
+                    )
+                except Exception:
+                    pass
     else:
-        save_user_data(uid, {"name": full_name})
-    return existing
+        save_user_data(uid, {"name": full_name, "username": user.username or ""})
+
+    return existing, is_new
 
 
 def main_menu_keyboard(uid):
     kb = types.ReplyKeyboardMarkup(resize_keyboard=True)
 
     if MINI_APP_URL.startswith("https://"):
-        kb.row(types.KeyboardButton("🎮 Play Reche Bingo", web_app=types.WebAppInfo(url=MINI_APP_URL)))
+        kb.row(types.KeyboardButton("🎮 Play Bingo", web_app=types.WebAppInfo(url=MINI_APP_URL)))
     else:
-        kb.row(types.KeyboardButton("🎮 Play Reche Bingo"))
+        kb.row(types.KeyboardButton("🎮 Play Bingo"))
 
     kb.row(
         types.KeyboardButton("💰 Deposit"),
@@ -118,7 +153,7 @@ def send_main_menu(chat_id, uid, text=None):
     data = get_user_data(uid)
     bal = int(data.get("balance", 0))
     msg = text or (
-        f"🎲 <b>Reche Bingo</b>\n"
+        f"🎲 <b>Bingo Bot</b>\n"
         f"ቀሪ ሂሳብ፦ <b>{bal:,} ETB</b>\n\n"
         f"ከታች ካሉት አዝራሮች ይምረጡ፦"
     )
@@ -129,13 +164,21 @@ def send_main_menu(chat_id, uid, text=None):
 def handle_start(message):
     uid = message.from_user.id
     user_sessions.pop(uid, None)
-    data = ensure_user_registered(message)
+
+    referrer_id = None
+    parts = (message.text or "").split(maxsplit=1)
+    if len(parts) > 1 and parts[1].strip().isdigit():
+        referrer_id = int(parts[1].strip())
+
+    data, _ = register_user(message.from_user, referrer_id=referrer_id)
     bal = int(data.get("balance", 0))
+    full_name = get_full_name(message.from_user)
+
     bot.send_message(
         message.chat.id,
-        f"🎲 እንኳን ወደ <b>Reche Bingo</b> በደህና መጡ!\n"
+        f"🎲 እንኳን ወደ <b>Bingo</b> በደህና መጡ፣ <b>{full_name}</b>!\n"
         f"ቀሪ ሂሳብዎ፦ <b>{bal:,} ETB</b>\n\n"
-        f"ለመጫወት <b>🎮 Play Reche Bingo</b> ይንኩ።",
+        f"ለመጫወት <b>🎮 Play Bingo</b> ይንኩ።",
         reply_markup=main_menu_keyboard(uid),
     )
 
@@ -144,7 +187,7 @@ def handle_start(message):
 def handle_admin_add(message):
     if message.from_user.id != ADMIN_ID:
         return
-    parts = message.text.split()
+    parts = (message.text or "").split()
     if len(parts) < 3 or not parts[1].isdigit():
         bot.reply_to(message, "አጠቃቀም፦ <code>/add USER_ID AMOUNT</code>")
         return
@@ -153,15 +196,41 @@ def handle_admin_add(message):
     if amt is None:
         bot.reply_to(message, "ትክክለኛ የብር መጠን ያስገቡ።")
         return
+
     target_data = get_user_data(target_uid)
     old_bal = int(target_data.get("balance", 0))
     new_bal = old_bal + amt
     save_user_data(target_uid, {"balance": new_bal})
-    bot.reply_to(message, f"✅ ለ <code>{target_uid}</code> <b>+{amt:,} ETB</b> ተጨምሯል። አዲስ ሂሳብ፦ <b>{new_bal:,} ETB</b>")
+
+    bot.reply_to(
+        message,
+        f"✅ ለ <code>{target_uid}</code> <b>+{amt:,} ETB</b> ተጨምሯል።\nአዲስ ሂሳብ፦ <b>{new_bal:,} ETB</b>",
+    )
     try:
-        bot.send_message(target_uid, f"✅ የገቢ ክፍያዎ ተረጋግጧል! <b>+{amt:,} ETB</b> ወደ ሂሳብዎ ገብቷል። አዲስ ሂሳብ፦ <b>{new_bal:,} ETB</b>")
+        bot.send_message(
+            target_uid,
+            f"✅ የገቢ ክፍያዎ ተረጋግጧል! <b>+{amt:,} ETB</b> ወደ ሂሳብዎ ገብቷል።\nአዲስ ሂሳብ፦ <b>{new_bal:,} ETB</b>",
+        )
     except Exception:
         pass
+
+
+@bot.message_handler(commands=["set"])
+def handle_admin_set(message):
+    if message.from_user.id != ADMIN_ID:
+        return
+    parts = (message.text or "").split()
+    if len(parts) < 3 or not parts[1].isdigit():
+        bot.reply_to(message, "አጠቃቀም፦ <code>/set USER_ID AMOUNT</code>")
+        return
+    target_uid = int(parts[1])
+    cleaned = parts[2].replace(",", "").strip()
+    if not cleaned.isdigit():
+        bot.reply_to(message, "ትክክለኛ የብር መጠን ያስገቡ።")
+        return
+    new_bal = int(cleaned)
+    save_user_data(target_uid, {"balance": new_bal})
+    bot.reply_to(message, f"✅ የ <code>{target_uid}</code> ሂሳብ ወደ <b>{new_bal:,} ETB</b> ተስተካክሏል።")
 
 
 @bot.message_handler(func=lambda m: m.text == "< Menu")
@@ -172,7 +241,7 @@ def handle_back_menu(message):
 @bot.message_handler(func=lambda m: m.text == "💳 Check Balance")
 def handle_balance(message):
     uid = message.from_user.id
-    data = ensure_user_registered(message)
+    data, _ = register_user(message.from_user)
     bal = int(data.get("balance", 0))
     bot.send_message(
         message.chat.id,
@@ -185,9 +254,18 @@ def handle_balance(message):
 def handle_invite(message):
     uid = message.from_user.id
     invite_link = f"https://t.me/{BOT_USERNAME}?start={uid}"
+    share_text = f"🎲 ኑ Bingo እንጫወት! በዚህ ሊንክ ይግቡ፦ {invite_link}"
+    encoded_url = urllib.parse.quote(invite_link, safe="")
+    encoded_text = urllib.parse.quote(share_text, safe="")
+    quick_share_url = f"https://t.me/share/url?url={encoded_url}&text={encoded_text}"
+
     bot.send_message(
         message.chat.id,
-        f"📣 <b>Invite Friends</b>\nጓደኞችዎን በዚህ ሊንክ ይጋብዙ፦\n<code>{invite_link}</code>",
+        f"📣 <b>Invite Friends</b>\n\n"
+        f"ሊንኩን ኮፒ አድርገው ለጓደኞችዎ በስልክ (Telegram, WhatsApp, SMS) ያጋሩ፦\n"
+        f"<code>{invite_link}</code>\n\n"
+        f"በቀጥታ በTelegram ለመላክ፦\n"
+        f"<a href=\"{quick_share_url}\">📤 Share Link on Telegram</a>",
         reply_markup=main_menu_keyboard(uid),
     )
 
@@ -197,10 +275,10 @@ def handle_how_to_play(message):
     uid = message.from_user.id
     bot.send_message(
         message.chat.id,
-        "📘 <b>How To Play Reche Bingo</b>\n"
+        "📘 <b>How To Play Bingo</b>\n"
         "• 1 ካርቴላ = <b>10 ETB</b> (በአንድ ዙር እስከ <b>2 ካርቴላ</b> መምረጥ ይቻላል)\n"
         "• ካርቴላ ለመምረጥ <b>20 ሰከንድ</b> ይሰጣል፣ ከዚያ ሲስተሙ በራሱ ቁጥር ይጠራል\n"
-        "• አግድም፣ ቋሚ ወይም ሰያፍ መስመር ሲሟላ <b>BINGO!</b> ይጫኑ — የሽልማቱ <b>50%</b> ለአሸናፊ ይሆናል",
+        "• አግድም፣ ቋሚ ወይም ሰያፍ መስመር ሲሟላ ጨዋታው በራሱ ዘግቶ <b>50% ሽልማት</b> ይሰጣል",
         reply_markup=main_menu_keyboard(uid),
     )
 
@@ -231,7 +309,7 @@ def handle_join_us(message):
 @bot.message_handler(func=lambda m: m.text == "🎁 Transfer")
 def handle_transfer_start(message):
     uid = message.from_user.id
-    data = ensure_user_registered(message)
+    data, _ = register_user(message.from_user)
     bal = int(data.get("balance", 0))
     user_sessions[uid] = {"step": "transfer_target"}
     bot.send_message(
@@ -248,7 +326,7 @@ def handle_admin_help(message):
         message.chat.id,
         "🛡️ <b>የአድሚን ትዕዛዞች</b>\n"
         "• Balance ለመጨመር፦ <code>/add USER_ID AMOUNT</code>\n"
-        "• ለምሳሌ፦ <code>/add 7253155766 200</code>",
+        "• Balance ለማስተካከል፦ <code>/set USER_ID AMOUNT</code>",
         reply_markup=main_menu_keyboard(message.from_user.id),
     )
 
@@ -256,7 +334,7 @@ def handle_admin_help(message):
 @bot.message_handler(func=lambda m: m.text == "💰 Deposit")
 def handle_deposit_menu(message):
     uid = message.from_user.id
-    ensure_user_registered(message)
+    register_user(message.from_user)
     user_sessions[uid] = {"step": "deposit_amount"}
     bot.send_message(
         message.chat.id,
@@ -269,7 +347,7 @@ def handle_deposit_menu(message):
 @bot.message_handler(func=lambda m: m.text == "🏧 Withdraw")
 def handle_withdraw_menu(message):
     uid = message.from_user.id
-    data = ensure_user_registered(message)
+    data, _ = register_user(message.from_user)
     bal = int(data.get("balance", 0))
     user_sessions[uid] = {"step": "withdraw_amount"}
     bot.send_message(
@@ -288,6 +366,7 @@ def handle_session_or_fallback(message):
     session = user_sessions.get(uid)
 
     if not session:
+        register_user(message.from_user)
         send_main_menu(message.chat.id, uid)
         return
 
@@ -314,7 +393,11 @@ def handle_session_or_fallback(message):
         sender_data = get_user_data(uid)
         sender_bal = int(sender_data.get("balance", 0))
         if amt > sender_bal:
-            bot.send_message(message.chat.id, f"❌ ቀሪ ሂሳብዎ (<b>{sender_bal:,} ETB</b>) በቂ አይደለም።", reply_markup=back_menu_keyboard())
+            bot.send_message(
+                message.chat.id,
+                f"❌ ቀሪ ሂሳብዎ (<b>{sender_bal:,} ETB</b>) በቂ አይደለም።",
+                reply_markup=back_menu_keyboard(),
+            )
             return
         target_uid = session.get("target_uid")
         target_data = get_user_data(target_uid)
@@ -326,7 +409,10 @@ def handle_session_or_fallback(message):
         save_user_data(target_uid, {"balance": new_target_bal})
 
         try:
-            bot.send_message(target_uid, f"🎁 ከ <code>{uid}</code> <b>+{amt:,} ETB</b> ተልኮልዎታል። አዲስ ሂሳብ፦ <b>{new_target_bal:,} ETB</b>")
+            bot.send_message(
+                target_uid,
+                f"🎁 ከ <code>{uid}</code> <b>+{amt:,} ETB</b> ተልኮልዎታል።\nአዲስ ሂሳብ፦ <b>{new_target_bal:,} ETB</b>",
+            )
         except Exception:
             pass
 
@@ -364,7 +450,7 @@ def handle_session_or_fallback(message):
             bot.send_message(message.chat.id, "እባክዎ ትክክለኛ Transaction ID ይላኩ።", reply_markup=back_menu_keyboard())
             return
         amt = session.get("amount", 0)
-        full_name = " ".join([p for p in [message.from_user.first_name, message.from_user.last_name] if p]) or message.from_user.username or str(uid)
+        full_name = get_full_name(message.from_user)
         record = {
             "userId": uid,
             "name": full_name,
@@ -439,7 +525,7 @@ def handle_session_or_fallback(message):
         new_bal = max(0, old_bal - amt)
         save_user_data(uid, {"balance": new_bal})
 
-        full_name = " ".join([p for p in [message.from_user.first_name, message.from_user.last_name] if p]) or message.from_user.username or str(uid)
+        full_name = get_full_name(message.from_user)
         record = {
             "userId": uid,
             "name": full_name,
@@ -476,5 +562,5 @@ def handle_session_or_fallback(message):
 
 
 if __name__ == "__main__":
-    print("Reche Bingo bot started...")
+    print("Bingo bot started...")
     bot.infinity_polling(skip_pending=True, timeout=20, long_polling_timeout=20)

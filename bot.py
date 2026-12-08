@@ -20,8 +20,6 @@ CBE_ACC = "1000244697791"
 REFERRAL_BONUS = 10
 
 bot = telebot.TeleBot(BOT_TOKEN, parse_mode="HTML")
-
-# user_id -> {"step": str, "amount": int, "target_uid": int}
 user_sessions = {}
 
 
@@ -44,7 +42,7 @@ def parse_amount(text):
 
 def get_user_data(user_id):
     try:
-        r = requests.get(f"{DB_URL}/users/{user_id}.json", timeout=10)
+        r = requests.get(f"{DB_URL}/users/{user_id}.json", timeout=5)
         if r.ok and isinstance(r.json(), dict):
             return r.json()
     except Exception as e:
@@ -54,7 +52,7 @@ def get_user_data(user_id):
 
 def save_user_data(user_id, payload):
     try:
-        requests.patch(f"{DB_URL}/users/{user_id}.json", json=payload, timeout=10)
+        requests.patch(f"{DB_URL}/users/{user_id}.json", json=payload, timeout=5)
     except Exception as e:
         print("DB write error:", e)
 
@@ -66,12 +64,11 @@ def register_user(user, referrer_id=None):
     is_new = "balance" not in existing
 
     if is_new:
-        initial_bal = 0
         payload = {
             "id": uid,
             "name": full_name,
             "username": user.username or "",
-            "balance": initial_bal,
+            "balance": 0,
             "invitedBy": referrer_id if referrer_id and referrer_id != uid else None,
             "createdAt": int(time.time() * 1000),
         }
@@ -164,15 +161,19 @@ def send_main_menu(chat_id, uid, text=None):
 def handle_start(message):
     uid = message.from_user.id
     user_sessions.pop(uid, None)
+    full_name = get_full_name(message.from_user)
 
     referrer_id = None
     parts = (message.text or "").split(maxsplit=1)
     if len(parts) > 1 and parts[1].strip().isdigit():
         referrer_id = int(parts[1].strip())
 
-    data, _ = register_user(message.from_user, referrer_id=referrer_id)
-    bal = int(data.get("balance", 0))
-    full_name = get_full_name(message.from_user)
+    bal = 0
+    try:
+        data, _ = register_user(message.from_user, referrer_id=referrer_id)
+        bal = int(data.get("balance", 0))
+    except Exception as e:
+        print("Start register error:", e)
 
     bot.send_message(
         message.chat.id,
@@ -460,7 +461,7 @@ def handle_session_or_fallback(message):
             "status": "pending",
         }
         try:
-            requests.post(f"{DB_URL}/deposits/{uid}.json", json=record, timeout=10)
+            requests.post(f"{DB_URL}/deposits/{uid}.json", json=record, timeout=5)
         except Exception as e:
             print("Deposit post error:", e)
 
@@ -536,7 +537,7 @@ def handle_session_or_fallback(message):
             "status": "pending",
         }
         try:
-            requests.post(f"{DB_URL}/withdrawals/{uid}.json", json=record, timeout=10)
+            requests.post(f"{DB_URL}/withdrawals/{uid}.json", json=record, timeout=5)
         except Exception as e:
             print("Withdraw post error:", e)
 
@@ -563,4 +564,8 @@ def handle_session_or_fallback(message):
 
 if __name__ == "__main__":
     print("Bingo bot started...")
+    try:
+        bot.remove_webhook()
+    except Exception:
+        pass
     bot.infinity_polling(skip_pending=True, timeout=20, long_polling_timeout=20)

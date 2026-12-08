@@ -57,6 +57,31 @@ def save_user_data(user_id, payload):
         print("DB write error:", e)
 
 
+def record_transaction(uid, tx_type, amount, note):
+    entry = {
+        "type": tx_type,
+        "amount": int(amount),
+        "note": str(note),
+        "time": int(time.time() * 1000),
+    }
+    try:
+        requests.post(f"{DB_URL}/transactions/{uid}.json", json=entry, timeout=5)
+    except Exception as e:
+        print("Transaction log error:", e)
+
+
+def get_recent_transactions(uid, limit=10):
+    try:
+        r = requests.get(f"{DB_URL}/transactions/{uid}.json", timeout=5)
+        if r.ok and isinstance(r.json(), dict):
+            items = list(r.json().values())
+            items.sort(key=lambda x: x.get("time", 0), reverse=True)
+            return items[:limit]
+    except Exception as e:
+        print("Fetch transactions error:", e)
+    return []
+
+
 def register_user(user, referrer_id=None):
     uid = int(user.id)
     full_name = get_full_name(user)
@@ -80,6 +105,7 @@ def register_user(user, referrer_id=None):
             if "balance" in ref_data:
                 new_ref_bal = int(ref_data.get("balance", 0)) + REFERRAL_BONUS
                 save_user_data(referrer_id, {"balance": new_ref_bal})
+                record_transaction(referrer_id, "Referral Bonus", REFERRAL_BONUS, f"Invited {uid}")
                 try:
                     bot.send_message(
                         referrer_id,
@@ -92,6 +118,25 @@ def register_user(user, referrer_id=None):
         save_user_data(uid, {"name": full_name, "username": user.username or ""})
 
     return existing, is_new
+
+
+def configure_bot_menu_commands():
+    commands = [
+        types.BotCommand("start", "Start bot"),
+        types.BotCommand("play", "Start playing bingo"),
+        types.BotCommand("deposit", "Add balance to wallet"),
+        types.BotCommand("check_balance", "Check my balance"),
+        types.BotCommand("register", "Register to Wana bingo"),
+        types.BotCommand("withdraw", "Withdraw balance"),
+        types.BotCommand("transfer", "Transfer funds to other users"),
+        types.BotCommand("transaction", "Get the recent 10 transaction"),
+        types.BotCommand("help", "Get support"),
+        types.BotCommand("contact", "Contact Wana bingo"),
+    ]
+    try:
+        bot.set_my_commands(commands)
+    except Exception as e:
+        print("set_my_commands error:", e)
 
 
 def main_menu_keyboard(uid):
@@ -150,11 +195,136 @@ def send_main_menu(chat_id, uid, text=None):
     data = get_user_data(uid)
     bal = int(data.get("balance", 0))
     msg = text or (
-        f"🎲 <b>Bingo Bot</b>\n"
+        f"🎲 <b>Wana Bingo Bot</b>\n"
         f"ቀሪ ሂሳብ፦ <b>{bal:,} ETB</b>\n\n"
-        f"ከታች ካሉት አዝራሮች ይምረጡ፦"
+        f"ከታች ካሉት አዝራሮች ወይም ከMenu ይምረጡ፦"
     )
     bot.send_message(chat_id, msg, reply_markup=main_menu_keyboard(uid))
+
+
+def trigger_play(message):
+    uid = message.from_user.id
+    register_user(message.from_user)
+    if MINI_APP_URL.startswith("https://"):
+        inline_kb = types.InlineKeyboardMarkup()
+        inline_kb.add(types.InlineKeyboardButton("🎮 Open Bingo Mini App", web_app=types.WebAppInfo(url=MINI_APP_URL)))
+        bot.send_message(
+            message.chat.id,
+            "🎲 <b>Start playing bingo</b>\nጨዋታውን ለመጀመር ከታች ያለውን አዝራር ይንኩ፦",
+            reply_markup=inline_kb,
+        )
+    else:
+        bot.send_message(
+            message.chat.id,
+            f"🎲 <b>Start playing bingo</b>\nሊንክ፦ {MINI_APP_URL}",
+            reply_markup=main_menu_keyboard(uid),
+        )
+
+
+def trigger_check_balance(message):
+    uid = message.from_user.id
+    data, _ = register_user(message.from_user)
+    bal = int(data.get("balance", 0))
+    bot.send_message(
+        message.chat.id,
+        f"💳 <b>Check my balance</b>\nቀሪ ሂሳብ፦ <b>{bal:,} ETB</b>\nID፦ <code>{uid}</code>",
+        reply_markup=main_menu_keyboard(uid),
+    )
+
+
+def trigger_register(message):
+    uid = message.from_user.id
+    data, is_new = register_user(message.from_user)
+    bal = int(data.get("balance", 0))
+    status_txt = "✅ በWana Bingo በአዲስ ተመዝግበዋል!" if is_new else "✅ ቀድሞ በWana Bingo ተመዝግበዋል።"
+    bot.send_message(
+        message.chat.id,
+        f"{status_txt}\nስም፦ <b>{get_full_name(message.from_user)}</b>\nID፦ <code>{uid}</code>\nቀሪ ሂሳብ፦ <b>{bal:,} ETB</b>",
+        reply_markup=main_menu_keyboard(uid),
+    )
+
+
+def trigger_deposit_start(message):
+    uid = message.from_user.id
+    register_user(message.from_user)
+    user_sessions[uid] = {"step": "deposit_amount"}
+    bot.send_message(
+        message.chat.id,
+        "💰 <b>Add balance to wallet (Deposit)</b>\n\n"
+        "Choose an amount, or type one (50–500,000 ETB).",
+        reply_markup=amount_selector_keyboard(),
+    )
+
+
+def trigger_withdraw_start(message):
+    uid = message.from_user.id
+    data, _ = register_user(message.from_user)
+    bal = int(data.get("balance", 0))
+    user_sessions[uid] = {"step": "withdraw_amount"}
+    bot.send_message(
+        message.chat.id,
+        f"🏧 <b>Withdraw balance</b>\n"
+        f"ቀሪ ሂሳብ፦ <b>{bal:,} ETB</b>\n\n"
+        f"Choose an amount, or type one (50–500,000 ETB).",
+        reply_markup=amount_selector_keyboard(),
+    )
+
+
+def trigger_transfer_start(message):
+    uid = message.from_user.id
+    data, _ = register_user(message.from_user)
+    bal = int(data.get("balance", 0))
+    user_sessions[uid] = {"step": "transfer_target"}
+    bot.send_message(
+        message.chat.id,
+        f"🎁 <b>Transfer funds to other users</b>\nቀሪ ሂሳብዎ፦ <b>{bal:,} ETB</b>\n\n"
+        f"ብር የሚልኩለትን ተጫዋች <b>Telegram ID</b> ይላኩ፦",
+        reply_markup=back_menu_keyboard(),
+    )
+
+
+def trigger_transactions(message):
+    uid = message.from_user.id
+    txs = get_recent_transactions(uid, limit=10)
+    if not txs:
+        bot.send_message(
+            message.chat.id,
+            "📜 <b>Recent 10 Transactions</b>\nምንም የተመዘገበ ግብይት አልተገኘም።",
+            reply_markup=main_menu_keyboard(uid),
+        )
+        return
+    lines = ["📜 <b>Recent 10 Transactions</b>"]
+    for idx, item in enumerate(txs, start=1):
+        t_type = item.get("type", "Txn")
+        t_amt = int(item.get("amount", 0))
+        t_note = item.get("note", "")
+        lines.append(f"{idx}. <b>{t_type}</b> — <b>{t_amt:,} ETB</b> ({t_note})")
+    bot.send_message(message.chat.id, "\n".join(lines), reply_markup=main_menu_keyboard(uid))
+
+
+def trigger_help(message):
+    uid = message.from_user.id
+    bot.send_message(
+        message.chat.id,
+        "📘 <b>Get Support / How To Play</b>\n"
+        "• 1 ካርቴላ = <b>10 ETB</b> (በአንድ ዙር እስከ <b>2 ካርቴላ</b> መምረጥ ይቻላል)\n"
+        "• ካርቴላ ለመምረጥ <b>20 ሰከንድ</b> ይሰጣል፣ ከዚያ ሲስተሙ በራሱ ቁጥር ይጠራል\n"
+        "• አግድም፣ ቋሚ ወይም ሰያፍ መስመር ሲሟላ ጨዋታው በራሱ ዘግቶ <b>50% ሽልማት</b> ይሰጣል",
+        reply_markup=main_menu_keyboard(uid),
+    )
+
+
+def trigger_contact(message):
+    uid = message.from_user.id
+    bot.send_message(
+        message.chat.id,
+        f"☎️ <b>Contact Wana Bingo</b>\n"
+        f"• Telebirr፦ <code>{TELEBIRR_ACC}</code>\n"
+        f"• CBE፦ <code>{CBE_ACC}</code>\n"
+        f"• Channel፦ {CHANNEL_URL}\n"
+        f"• Admin ID፦ <code>{ADMIN_ID}</code>",
+        reply_markup=main_menu_keyboard(uid),
+    )
 
 
 @bot.message_handler(commands=["start"])
@@ -177,11 +347,56 @@ def handle_start(message):
 
     bot.send_message(
         message.chat.id,
-        f"🎲 እንኳን ወደ <b>Bingo</b> በደህና መጡ፣ <b>{full_name}</b>!\n"
+        f"🎲 እንኳን ወደ <b>Wana Bingo</b> በደህና መጡ፣ <b>{full_name}</b>!\n"
         f"ቀሪ ሂሳብዎ፦ <b>{bal:,} ETB</b>\n\n"
-        f"ለመጫወት <b>🎮 Play Bingo</b> ይንኩ።",
+        f"ለመጫወት <b>🎮 Play Bingo</b> ወይም <b>/play</b> ይንኩ።",
         reply_markup=main_menu_keyboard(uid),
     )
+
+
+@bot.message_handler(commands=["play"])
+def handle_cmd_play(message):
+    trigger_play(message)
+
+
+@bot.message_handler(commands=["deposit"])
+def handle_cmd_deposit(message):
+    trigger_deposit_start(message)
+
+
+@bot.message_handler(commands=["check_balance"])
+def handle_cmd_check_balance(message):
+    trigger_check_balance(message)
+
+
+@bot.message_handler(commands=["register"])
+def handle_cmd_register(message):
+    trigger_register(message)
+
+
+@bot.message_handler(commands=["withdraw"])
+def handle_cmd_withdraw(message):
+    trigger_withdraw_start(message)
+
+
+@bot.message_handler(commands=["transfer"])
+def handle_cmd_transfer(message):
+    trigger_transfer_start(message)
+
+
+@bot.message_handler(commands=["transaction"])
+def handle_cmd_transaction(message):
+    trigger_transactions(message)
+
+
+@bot.message_handler(commands=["help"])
+def handle_cmd_help(message):
+    trigger_help(message)
+
+
+@bot.message_handler(commands=["contact"])
+def handle_cmd_contact(message):
+    trigger_contact(message)
 
 
 @bot.message_handler(commands=["add"])
@@ -202,6 +417,7 @@ def handle_admin_add(message):
     old_bal = int(target_data.get("balance", 0))
     new_bal = old_bal + amt
     save_user_data(target_uid, {"balance": new_bal})
+    record_transaction(target_uid, "Deposit Approved", amt, "Admin /add")
 
     bot.reply_to(
         message,
@@ -231,6 +447,7 @@ def handle_admin_set(message):
         return
     new_bal = int(cleaned)
     save_user_data(target_uid, {"balance": new_bal})
+    record_transaction(target_uid, "Balance Set", new_bal, "Admin /set")
     bot.reply_to(message, f"✅ የ <code>{target_uid}</code> ሂሳብ ወደ <b>{new_bal:,} ETB</b> ተስተካክሏል።")
 
 
@@ -240,22 +457,15 @@ def handle_back_menu(message):
 
 
 @bot.message_handler(func=lambda m: m.text == "💳 Check Balance")
-def handle_balance(message):
-    uid = message.from_user.id
-    data, _ = register_user(message.from_user)
-    bal = int(data.get("balance", 0))
-    bot.send_message(
-        message.chat.id,
-        f"💳 <b>Check Balance</b>\nቀሪ ሂሳብ፦ <b>{bal:,} ETB</b>\nID፦ <code>{uid}</code>",
-        reply_markup=main_menu_keyboard(uid),
-    )
+def handle_balance_btn(message):
+    trigger_check_balance(message)
 
 
 @bot.message_handler(func=lambda m: m.text == "📣 Invite")
-def handle_invite(message):
+def handle_invite_btn(message):
     uid = message.from_user.id
     invite_link = f"https://t.me/{BOT_USERNAME}?start={uid}"
-    share_text = f"🎲 ኑ Bingo እንጫወት! በዚህ ሊንክ ይግቡ፦ {invite_link}"
+    share_text = f"🎲 ኑ Wana Bingo እንጫወት! በዚህ ሊንክ ይግቡ፦ {invite_link}"
     encoded_url = urllib.parse.quote(invite_link, safe="")
     encoded_text = urllib.parse.quote(share_text, safe="")
     quick_share_url = f"https://t.me/share/url?url={encoded_url}&text={encoded_text}"
@@ -272,33 +482,17 @@ def handle_invite(message):
 
 
 @bot.message_handler(func=lambda m: m.text == "📘 How To Play")
-def handle_how_to_play(message):
-    uid = message.from_user.id
-    bot.send_message(
-        message.chat.id,
-        "📘 <b>How To Play Bingo</b>\n"
-        "• 1 ካርቴላ = <b>10 ETB</b> (በአንድ ዙር እስከ <b>2 ካርቴላ</b> መምረጥ ይቻላል)\n"
-        "• ካርቴላ ለመምረጥ <b>20 ሰከንድ</b> ይሰጣል፣ ከዚያ ሲስተሙ በራሱ ቁጥር ይጠራል\n"
-        "• አግድም፣ ቋሚ ወይም ሰያፍ መስመር ሲሟላ ጨዋታው በራሱ ዘግቶ <b>50% ሽልማት</b> ይሰጣል",
-        reply_markup=main_menu_keyboard(uid),
-    )
+def handle_how_to_play_btn(message):
+    trigger_help(message)
 
 
 @bot.message_handler(func=lambda m: m.text == "☎️ Contact Us")
-def handle_contact_us(message):
-    uid = message.from_user.id
-    bot.send_message(
-        message.chat.id,
-        f"☎️ <b>Contact Us</b>\n"
-        f"• Telebirr፦ <code>{TELEBIRR_ACC}</code>\n"
-        f"• CBE፦ <code>{CBE_ACC}</code>\n"
-        f"• Admin ID፦ <code>{ADMIN_ID}</code>",
-        reply_markup=main_menu_keyboard(uid),
-    )
+def handle_contact_us_btn(message):
+    trigger_contact(message)
 
 
 @bot.message_handler(func=lambda m: m.text == "👥 Join Us")
-def handle_join_us(message):
+def handle_join_us_btn(message):
     uid = message.from_user.id
     bot.send_message(
         message.chat.id,
@@ -308,21 +502,12 @@ def handle_join_us(message):
 
 
 @bot.message_handler(func=lambda m: m.text == "🎁 Transfer")
-def handle_transfer_start(message):
-    uid = message.from_user.id
-    data, _ = register_user(message.from_user)
-    bal = int(data.get("balance", 0))
-    user_sessions[uid] = {"step": "transfer_target"}
-    bot.send_message(
-        message.chat.id,
-        f"🎁 <b>Transfer Balance</b>\nቀሪ ሂሳብዎ፦ <b>{bal:,} ETB</b>\n\n"
-        f"ብር የሚልኩለትን ተጫዋች <b>Telegram ID</b> ይላኩ፦",
-        reply_markup=back_menu_keyboard(),
-    )
+def handle_transfer_btn(message):
+    trigger_transfer_start(message)
 
 
 @bot.message_handler(func=lambda m: m.text == "🛡️ Admin Help" and m.from_user.id == ADMIN_ID)
-def handle_admin_help(message):
+def handle_admin_help_btn(message):
     bot.send_message(
         message.chat.id,
         "🛡️ <b>የአድሚን ትዕዛዞች</b>\n"
@@ -333,31 +518,13 @@ def handle_admin_help(message):
 
 
 @bot.message_handler(func=lambda m: m.text == "💰 Deposit")
-def handle_deposit_menu(message):
-    uid = message.from_user.id
-    register_user(message.from_user)
-    user_sessions[uid] = {"step": "deposit_amount"}
-    bot.send_message(
-        message.chat.id,
-        "💰 <b>Deposit</b>\n\n"
-        "Choose an amount, or type one (50–500,000 ETB).",
-        reply_markup=amount_selector_keyboard(),
-    )
+def handle_deposit_btn(message):
+    trigger_deposit_start(message)
 
 
 @bot.message_handler(func=lambda m: m.text == "🏧 Withdraw")
-def handle_withdraw_menu(message):
-    uid = message.from_user.id
-    data, _ = register_user(message.from_user)
-    bal = int(data.get("balance", 0))
-    user_sessions[uid] = {"step": "withdraw_amount"}
-    bot.send_message(
-        message.chat.id,
-        f"🏧 <b>Withdraw</b>\n"
-        f"ቀሪ ሂሳብ፦ <b>{bal:,} ETB</b>\n\n"
-        f"Choose an amount, or type one (50–500,000 ETB).",
-        reply_markup=amount_selector_keyboard(),
-    )
+def handle_withdraw_btn(message):
+    trigger_withdraw_start(message)
 
 
 @bot.message_handler(func=lambda m: True)
@@ -408,6 +575,8 @@ def handle_session_or_fallback(message):
         new_target_bal = target_bal + amt
         save_user_data(uid, {"balance": new_sender_bal})
         save_user_data(target_uid, {"balance": new_target_bal})
+        record_transaction(uid, "Transfer Out", amt, f"To {target_uid}")
+        record_transaction(target_uid, "Transfer In", amt, f"From {uid}")
 
         try:
             bot.send_message(
@@ -464,6 +633,7 @@ def handle_session_or_fallback(message):
             requests.post(f"{DB_URL}/deposits/{uid}.json", json=record, timeout=5)
         except Exception as e:
             print("Deposit post error:", e)
+        record_transaction(uid, "Deposit Req", amt, f"TX: {text}")
 
         try:
             bot.send_message(
@@ -540,6 +710,7 @@ def handle_session_or_fallback(message):
             requests.post(f"{DB_URL}/withdrawals/{uid}.json", json=record, timeout=5)
         except Exception as e:
             print("Withdraw post error:", e)
+        record_transaction(uid, "Withdraw", amt, f"Acc: {text}")
 
         try:
             bot.send_message(
@@ -563,7 +734,8 @@ def handle_session_or_fallback(message):
 
 
 if __name__ == "__main__":
-    print("Bingo bot started...")
+    print("Wana Bingo bot started...")
+    configure_bot_menu_commands()
     try:
         bot.remove_webhook()
     except Exception:

@@ -5,15 +5,15 @@ import requests
 import telebot
 from telebot import types
 
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
+BOT_TOKEN = os.environ.get("9024782426:AAH_-2atxvUXsaxjFd7D1SVPZQZThzy3LUI "").strip()
 if not BOT_TOKEN:
     raise RuntimeError("BOT_TOKEN environment variable is missing!")
 
 DB_URL = os.environ.get("DB_URL", "https://reche-bingo-default-rtdb.firebaseio.com").rstrip("/")
 MINI_APP_URL = os.environ.get("MINI_APP_URL", "https://demeke-bingo.github.io/reche-bingo/").strip()
 ADMIN_ID = int(os.environ.get("ADMIN_ID", "7253155766"))
-BOT_USERNAME = os.environ.get("BOT_USERNAME", "wana_bingo_bot").lstrip("@").strip()
-CHANNEL_URL = os.environ.get("CHANNEL_URL", "https://t.me/wana_bingo_bot").strip()
+BOT_USERNAME = os.environ.get("BOT_USERNAME", "RecheBingo_bot").lstrip("@").strip()
+CHANNEL_URL = os.environ.get("CHANNEL_URL", "https://t.me/RecheBingo").strip()
 
 TELEBIRR_ACC = "0931449126"
 CBE_ACC = "1000244697791"
@@ -126,12 +126,12 @@ def configure_bot_menu_commands():
         types.BotCommand("play", "Start playing bingo"),
         types.BotCommand("deposit", "Add balance to wallet"),
         types.BotCommand("check_balance", "Check my balance"),
-        types.BotCommand("register", "Register to Wana bingo"),
+        types.BotCommand("register", "Register to Reche bingo"),
         types.BotCommand("withdraw", "Withdraw balance"),
         types.BotCommand("transfer", "Transfer funds to other users"),
         types.BotCommand("transaction", "Get the recent 10 transaction"),
         types.BotCommand("help", "Get support"),
-        types.BotCommand("contact", "Contact Wana bingo"),
+        types.BotCommand("contact", "Contact Reche bingo"),
     ]
     try:
         bot.set_my_commands(commands)
@@ -195,7 +195,7 @@ def send_main_menu(chat_id, uid, text=None):
     data = get_user_data(uid)
     bal = int(data.get("balance", 0))
     msg = text or (
-        f"🎲 <b>Wana Bingo</b>\n"
+        f"🎲 <b>Reche Bingo</b>\n"
         f"ቀሪ ሂሳብ፦ <b>{bal:,} ETB</b>\n\n"
         f"ከታች ካሉት አዝራሮች ይምረጡ፦"
     )
@@ -236,7 +236,7 @@ def trigger_register(message):
     uid = message.from_user.id
     data, is_new = register_user(message.from_user)
     bal = int(data.get("balance", 0))
-    status_txt = "✅ በWana Bingo በአዲስ ተመዝግበዋል!" if is_new else "✅ ቀድሞ በWana Bingo ተመዝግበዋል።"
+    status_txt = "✅ በReche Bingo በአዲስ ተመዝግበዋል!" if is_new else "✅ ቀድሞ በReche Bingo ተመዝግበዋል።"
     bot.send_message(
         message.chat.id,
         f"{status_txt}\nስም፦ <b>{get_full_name(message.from_user)}</b>\nID፦ <code>{uid}</code>\nቀሪ ሂሳብ፦ <b>{bal:,} ETB</b>",
@@ -318,7 +318,7 @@ def trigger_contact(message):
     uid = message.from_user.id
     bot.send_message(
         message.chat.id,
-        f"☎️ <b>Contact Wana Bingo</b>\n"
+        f"☎️ <b>Contact Reche Bingo</b>\n"
         f"• Telebirr፦ <code>{TELEBIRR_ACC}</code>\n"
         f"• CBE፦ <code>{CBE_ACC}</code>\n"
         f"• Channel፦ {CHANNEL_URL}\n"
@@ -347,7 +347,7 @@ def handle_start(message):
 
     bot.send_message(
         message.chat.id,
-        f"🎲 እንኳን ወደ <b>Wana Bingo</b> በደህና መጡ፣ <b>{full_name}</b>!\n"
+        f"🎲 እንኳን ወደ <b>Reche Bingo</b> በደህና መጡ፣ <b>{full_name}</b>!\n"
         f"ቀሪ ሂሳብዎ፦ <b>{bal:,} ETB</b>\n\n"
         f"ለመጫወት <b>🎮 Play Bingo</b> ይንኩ።",
         reply_markup=main_menu_keyboard(uid),
@@ -465,7 +465,7 @@ def handle_balance_btn(message):
 def handle_invite_btn(message):
     uid = message.from_user.id
     invite_link = f"https://t.me/{BOT_USERNAME}?start={uid}"
-    share_text = f"🎲 ኑ Wana Bingo እንጫወት! በዚህ ሊንክ ይግቡ፦ {invite_link}"
+    share_text = f"🎲 ኑ Reche Bingo እንጫወት! በዚህ ሊንክ ይግቡ፦ {invite_link}"
     encoded_url = urllib.parse.quote(invite_link, safe="")
     encoded_text = urllib.parse.quote(share_text, safe="")
     quick_share_url = f"https://t.me/share/url?url={encoded_url}&text={encoded_text}"
@@ -734,7 +734,7 @@ def handle_session_or_fallback(message):
 
 
 if __name__ == "__main__":
-    print("Wana Bingo bot started...")
+    print("Reche Bingo bot started...")
     configure_bot_menu_commands()
     try:
         bot.remove_webhook()

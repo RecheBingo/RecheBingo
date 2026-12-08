@@ -175,18 +175,19 @@
       padding: 8px 10px;
     }
     .call-ball {
-      width: 44px;
+      min-width: 52px;
       height: 44px;
-      min-width: 44px;
-      border-radius: 50%;
+      padding: 0 8px;
+      border-radius: 999px;
       background: radial-gradient(circle at 30% 30%, #fde047, #d97706);
       color: #111827;
       font-weight: 900;
-      font-size: 16px;
+      font-size: 14px;
       display: flex;
       align-items: center;
       justify-content: center;
       box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+      white-space: nowrap;
     }
     .recent-calls-box {
       display: flex;
@@ -196,15 +197,16 @@
       justify-content: center;
     }
     .recent-pill {
-      min-width: 34px;
-      padding: 5px 7px;
+      min-width: 38px;
+      padding: 5px 6px;
       border-radius: 8px;
       background: #1a2234;
       border: 1px solid #334155;
       color: #e2e8f0;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 800;
       text-align: center;
+      white-space: nowrap;
     }
     .auto-toggle-pill {
       display: inline-flex;
@@ -392,7 +394,7 @@
     <div id="card-selector" class="selector-grid"></div>
 
     <div class="controls-row">
-      <button id="toggle-sound-btn" class="btn-dark" onclick="toggleSound()">🔊 Sound ON</button>
+      <button id="toggle-sound-btn" class="btn-dark" onclick="toggleSound()">🔊 Speaker ON</button>
       <button class="btn-dark" onclick="resetBoard()">↻ አድስ</button>
     </div>
 
@@ -473,6 +475,38 @@
     const calledNumbers = [];
     const selectedCards = [];
 
+    function getBingoLetterForNumber(num) {
+      const n = Number(num);
+      if (n >= 1 && n <= 15) return "B";
+      if (n >= 16 && n <= 30) return "I";
+      if (n >= 31 && n <= 45) return "N";
+      if (n >= 46 && n <= 60) return "G";
+      return "O";
+    }
+
+    function formatBingoCall(num) {
+      if (num === "-" || num === null || num === undefined) return "-";
+      const n = Number(num);
+      return `${getBingoLetterForNumber(n)} ${n}`;
+    }
+
+    function speakText(textToSpeak) {
+      if (!soundEnabled || !textToSpeak) return;
+      try {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(textToSpeak);
+          utter.lang = "en-US";
+          utter.rate = 0.95;
+          utter.pitch = 1.05;
+          utter.volume = 1.0;
+          window.speechSynthesis.speak(utter);
+        }
+      } catch (err) {
+        console.error("Speech synthesis error:", err);
+      }
+    }
+
     function ensureAudioContext() {
       if (!soundEnabled) return null;
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -496,7 +530,7 @@
       osc.frequency.setValueAtTime(freq, startTime);
 
       gain.gain.setValueAtTime(0.0001, startTime);
-      gain.gain.exponentialRampToValueAtTime(gainPeak || 0.16, startTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(gainPeak || 0.14, startTime + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec);
 
       osc.connect(gain);
@@ -507,9 +541,9 @@
 
     function playCallSound(num) {
       if (!soundEnabled) return;
-      const baseFreq = 520 + ((Number(num) % 15) * 18);
-      playTone(baseFreq, 0.14, 0, "triangle", 0.18);
-      playTone(baseFreq * 1.25, 0.16, 0.11, "sine", 0.14);
+      const spokenLabel = formatBingoCall(num);
+      playTone(620, 0.09, 0, "triangle", 0.12);
+      speakText(spokenLabel);
     }
 
     function playBingoWinSound() {
@@ -518,20 +552,22 @@
       notes.forEach((f, idx) => {
         playTone(f, 0.22, idx * 0.12, "triangle", 0.22);
       });
-      playTone(1046.5, 0.55, 0.5, "sine", 0.24);
+      speakText("Bingo! You win!");
     }
 
     function updateSoundButtonText() {
       const btn = document.getElementById("toggle-sound-btn");
-      btn.textContent = soundEnabled ? "🔊 Sound ON" : "🔇 Sound OFF";
+      btn.textContent = soundEnabled ? "🔊 Speaker ON" : "🔇 Speaker OFF";
     }
 
     function toggleSound() {
       soundEnabled = !soundEnabled;
       updateSoundButtonText();
-      if (soundEnabled) {
+      if (!soundEnabled && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      } else if (soundEnabled) {
         ensureAudioContext();
-        playTone(660, 0.12, 0, "sine", 0.14);
+        speakText("Speaker on");
       }
     }
 
@@ -561,13 +597,13 @@
 
     function updateCallerHud() {
       const len = calledNumbers.length;
-      const latest = len > 0 ? calledNumbers[len - 1] : "-";
-      const prev1 = len > 1 ? calledNumbers[len - 2] : "-";
-      const prev2 = len > 2 ? calledNumbers[len - 3] : "-";
+      const latest = len > 0 ? formatBingoCall(calledNumbers[len - 1]) : "-";
+      const prev1 = len > 1 ? formatBingoCall(calledNumbers[len - 2]) : "-";
+      const prev2 = len > 2 ? formatBingoCall(calledNumbers[len - 3]) : "-";
 
-      document.getElementById("current-call-ball").textContent = String(latest);
-      document.getElementById("recent-call-1").textContent = String(prev1);
-      document.getElementById("recent-call-2").textContent = String(prev2);
+      document.getElementById("current-call-ball").textContent = latest;
+      document.getElementById("recent-call-1").textContent = prev1;
+      document.getElementById("recent-call-2").textContent = prev2;
 
       const pill = document.getElementById("auto-pill-btn");
       if (autoCallingEnabled && !roundClosed) {
@@ -1030,6 +1066,9 @@
 
     function resetBoard() {
       if (soundEnabled) ensureAudioContext();
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
       roundClosed = false;
       stakePaidForRound = false;
       currentRoundStake = 0;

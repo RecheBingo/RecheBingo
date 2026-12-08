@@ -195,9 +195,9 @@ def send_main_menu(chat_id, uid, text=None):
     data = get_user_data(uid)
     bal = int(data.get("balance", 0))
     msg = text or (
-        f"🎲 <b>Wana Bingo Bot</b>\n"
+        f"🎲 <b>Wana Bingo</b>\n"
         f"ቀሪ ሂሳብ፦ <b>{bal:,} ETB</b>\n\n"
-        f"ከታች ካሉት አዝራሮች ወይም ከMenu ይምረጡ፦"
+        f"ከታች ካሉት አዝራሮች ይምረጡ፦"
     )
     bot.send_message(chat_id, msg, reply_markup=main_menu_keyboard(uid))
 
@@ -349,7 +349,7 @@ def handle_start(message):
         message.chat.id,
         f"🎲 እንኳን ወደ <b>Wana Bingo</b> በደህና መጡ፣ <b>{full_name}</b>!\n"
         f"ቀሪ ሂሳብዎ፦ <b>{bal:,} ETB</b>\n\n"
-        f"ለመጫወት <b>🎮 Play Bingo</b> ወይም <b>/play</b> ይንኩ።",
+        f"ለመጫወት <b>🎮 Play Bingo</b> ይንኩ።",
         reply_markup=main_menu_keyboard(uid),
     )
 

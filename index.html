@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Reche Bingo</title>
+  <title>Reche Bingo — 24/7 Live</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
@@ -25,18 +25,27 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
     .badge {
       background: #1e293b;
       padding: 8px 12px;
       border-radius: 10px;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
+    }
+    .live-pill {
+      background: #064e3b;
+      color: #34d399;
+      border: 1px solid #10b981;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
     }
     .gold { color: #fbbf24; }
     .green { color: #34d399; }
 
-    /* Payment Method Selector */
     .method-row {
       display: flex;
       gap: 8px;
@@ -86,6 +95,7 @@
     button.btn-deposit { background: #10b981; color: #052e16; }
     button.btn-withdraw { background: #ef4444; color: #fff; }
     button.btn-start { background: #3b82f6; color: #fff; }
+    button.btn-admin { background: #475569; color: #f8fafc; flex: 0 0 auto; padding: 8px 12px; }
     button.btn-bingo {
       background: linear-gradient(135deg, #f59e0b, #d97706);
       color: #111827;
@@ -95,7 +105,6 @@
       margin-top: 10px;
     }
 
-    /* Card Selector 01 - 500 */
     .selector-grid {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
@@ -120,7 +129,6 @@
       border-color: #f59e0b;
     }
 
-    /* Called Number Display */
     .caller-row {
       display: flex;
       align-items: center;
@@ -136,7 +144,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 900;
     }
     .history-pills {
@@ -152,7 +160,6 @@
       font-size: 13px;
     }
 
-    /* 5x5 Bingo Card */
     .bingo-card {
       margin-top: 12px;
       background: #0f141d;
@@ -210,14 +217,37 @@
       color: #fbbf24;
       min-height: 18px;
     }
+    .admin-panel {
+      display: none;
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #0f141d;
+      border: 1px solid #f59e0b;
+    }
   </style>
 </head>
 <body>
 
-  <!-- Top Info -->
+  <!-- Top Info + 24/7 Live Badge + Admin Password Button -->
   <div class="card-box top-bar">
     <div class="badge" id="playerNameBadge">👤 ተጫዋች</div>
+    <span class="live-pill">🟢 24/7 LIVE</span>
     <div class="badge green">💰 <span id="balanceDisplay">0</span> ETB</div>
+    <button type="button" class="action-btn btn-admin" onclick="openAdminModal()">🛡️ Admin</button>
+  </div>
+
+  <!-- Admin Password Protected Panel -->
+  <div class="card-box admin-panel" id="adminPanel">
+    <div style="font-weight: 800; color: #fbbf24; margin-bottom: 6px;">🛡️ Admin Control (Password Protected)</div>
+    <input type="text" id="adminTargetUid" placeholder="User ID (ለምሳሌ 7253155766)" />
+    <input type="number" id="adminAddAmount" placeholder="የሚጨመር ብር መጠን (ETB)" />
+    <div class="btn-row">
+      <button type="button" class="action-btn btn-deposit" onclick="adminAddBalance()">➕ Balance ጨምር</button>
+      <button type="button" class="action-btn btn-start" onclick="adminStartFreshLiveRound()">🔄 አዲስ 24/7 Round</button>
+      <button type="button" class="action-btn" onclick="closeAdminPanel()">✖ ዝጋ</button>
+    </div>
+    <div class="status-msg" id="adminStatus"></div>
   </div>
 
   <!-- Deposit / Withdraw with Telebirr & CBE Selector -->
@@ -255,8 +285,8 @@
     </div>
     <div class="selector-grid" id="cardSelectorGrid"></div>
     <div class="btn-row">
-      <button type="button" class="action-btn btn-start" onclick="startBingoRound()">▶️ ጨዋታ ጀምር</button>
-      <button type="button" class="action-btn" onclick="resetRound()">🔄 አድስ</button>
+      <button type="button" class="action-btn btn-start" onclick="joinLiveGame()">▶️ 24/7 ጨዋታ ተቀላቀል</button>
+      <button type="button" class="action-btn" onclick="clearSelection()">🔄 አድስ</button>
     </div>
     <div class="status-msg" id="lobbyStatus"></div>
   </div>
@@ -269,7 +299,7 @@
         <div style="font-size: 12px; color: #94a3b8;">የተጠሩ ቁጥሮች (<span id="calledCount">0</span>/75)</div>
         <div class="history-pills" id="recentBalls"></div>
       </div>
-      <button type="button" class="action-btn" style="flex:0 0 auto; padding:10px 14px;" onclick="resetRound()">↻ አድስ</button>
+      <button type="button" class="action-btn" style="flex:0 0 auto; padding:10px 14px;" onclick="leaveToLobby()">↩ ካርቴላ ቀይር</button>
     </div>
 
     <div style="font-size: 12px; color: #93c5fd; margin-top: 8px;">
@@ -285,8 +315,10 @@
 
   <script>
     const DB_URL = "https://reche-bingo-default-rtdb.firebaseio.com";
+    const ADMIN_PASSWORD = "ChangeMe2026"; // <-- የራስዎን ሚስጥራዊ Admin Password እዚህ ይጻፉ
     const CARD_PRICE = 10;
     const MAX_CARDS = 3;
+    const CALL_INTERVAL_MS = 3000;
     const PAYMENT_ACCOUNTS = {
       Telebirr: "0931449126",
       CBE: "1000244697791"
@@ -310,12 +342,80 @@
     let selectedMethod = "Telebirr";
     let selectedCardNumbers = [];
     let activeCards = [];
-    let calledNumbers = [];
+    let liveCalledNumbers = [];
     let calledSet = new Set();
-    let callTimer = null;
-    let roundFinished = false;
+    let syncLoop = null;
+    let isAdminUnlocked = false;
+    let claimedRoundIds = new Set();
 
-    // 1. Sync Balance from Firebase
+    // Admin Password Authentication
+    function openAdminModal() {
+      const adminStatus = document.getElementById("adminStatus");
+      if (isAdminUnlocked) {
+        document.getElementById("adminPanel").style.display = "block";
+        return;
+      }
+      const entered = prompt("የAdmin Password ያስገቡ፦");
+      if (entered === null) return;
+      if (entered === ADMIN_PASSWORD) {
+        isAdminUnlocked = true;
+        document.getElementById("adminPanel").style.display = "block";
+        adminStatus.textContent = "✅ Admin Password ተረጋግጧል።";
+      } else {
+        alert("❌ የተሳሳተ Admin Password!");
+      }
+    }
+
+    function closeAdminPanel() {
+      document.getElementById("adminPanel").style.display = "none";
+    }
+
+    async function adminAddBalance() {
+      if (!isAdminUnlocked) return;
+      const targetUid = document.getElementById("adminTargetUid").value.trim();
+      const addAmt = Number(document.getElementById("adminAddAmount").value || 0);
+      const adminStatus = document.getElementById("adminStatus");
+
+      if (!targetUid || !addAmt || addAmt <= 0) {
+        adminStatus.textContent = "❌ ትክክለኛ User ID እና የብር መጠን ያስገቡ።";
+        return;
+      }
+
+      const res = await fetch(`${DB_URL}/users/${targetUid}.json`);
+      const data = await res.json();
+      const currentBal = data && typeof data.balance === "number" ? data.balance : 0;
+      const newBal = currentBal + addAmt;
+
+      await fetch(`${DB_URL}/users/${targetUid}.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ balance: newBal })
+      });
+
+      if (targetUid === userId) {
+        userBalance = newBal;
+        document.getElementById("balanceDisplay").textContent = userBalance;
+      }
+      adminStatus.textContent = `✅ ለ ${targetUid} +${addAmt} ETB ተጨምሯል (አዲስ ሂሳብ፦ ${newBal} ETB)።`;
+    }
+
+    async function adminStartFreshLiveRound() {
+      if (!isAdminUnlocked) return;
+      const freshRound = {
+        roundId: `round_${Date.now()}`,
+        calledNumbers: [],
+        lastCallAt: Date.now(),
+        active: true
+      };
+      await fetch(`${DB_URL}/liveGame.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(freshRound)
+      });
+      document.getElementById("adminStatus").textContent = "✅ አዲስ 24/7 Live Round ተጀምሯል።";
+    }
+
+    // Balance Sync
     async function loadUserBalance() {
       try {
         const res = await fetch(`${DB_URL}/users/${userId}.json`);
@@ -346,7 +446,7 @@
       });
     }
 
-    // 2. Telebirr / CBE Selector
+    // Payment Method Selector (Telebirr / CBE)
     function selectMethod(method, btn) {
       selectedMethod = method;
       document.querySelectorAll(".method-btn").forEach(b => b.classList.remove("active"));
@@ -415,7 +515,7 @@
       }
     }
 
-    // 3. Build 01 - 500 Selector
+    // Card Selector (01 - 500)
     function buildCardSelector() {
       const grid = document.getElementById("cardSelectorGrid");
       grid.innerHTML = "";
@@ -448,7 +548,12 @@
           : "";
     }
 
-    // Deterministic 5x5 Card Generator per Card ID
+    function clearSelection() {
+      selectedCardNumbers = [];
+      document.querySelectorAll(".num-pick").forEach(el => el.classList.remove("selected"));
+      document.getElementById("lobbyStatus").textContent = "";
+    }
+
     function seededRandom(seed) {
       let s = seed * 9301 + 49297;
       return () => {
@@ -486,8 +591,91 @@
       return { cardId, grid, marked };
     }
 
-    // 4. Start Round & Call Numbers (NO Auto-Mark, NO Auto-Bingo)
-    async function startBingoRound() {
+    // 24/7 Shared Live Game Loop via Firebase
+    async function ensureLiveGameState() {
+      const res = await fetch(`${DB_URL}/liveGame.json`);
+      let game = await res.json();
+      const now = Date.now();
+
+      if (!game || !Array.isArray(game.calledNumbers)) {
+        game = {
+          roundId: `round_${now}`,
+          calledNumbers: [],
+          lastCallAt: now,
+          active: true
+        };
+        await fetch(`${DB_URL}/liveGame.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(game)
+        });
+        return game;
+      }
+
+      const currentCalled = Array.isArray(game.calledNumbers) ? [...game.calledNumbers] : [];
+      const lastCallAt = Number(game.lastCallAt || now);
+
+      if (now - lastCallAt >= CALL_INTERVAL_MS) {
+        if (currentCalled.length >= 75) {
+          // 75 ቁጥሮች ሲያልቁ በራሱ አዲስ 24/7 ዙር ይጀምራል
+          game = {
+            roundId: `round_${now}`,
+            calledNumbers: [],
+            lastCallAt: now,
+            active: true
+          };
+          await fetch(`${DB_URL}/liveGame.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(game)
+          });
+          return game;
+        }
+
+        const remaining = [];
+        for (let n = 1; n <= 75; n++) {
+          if (!currentCalled.includes(n)) remaining.push(n);
+        }
+        const nextNum = remaining[Math.floor(Math.random() * remaining.length)];
+        currentCalled.push(nextNum);
+        game.calledNumbers = currentCalled;
+        game.lastCallAt = now;
+
+        await fetch(`${DB_URL}/liveGame.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            calledNumbers: currentCalled,
+            lastCallAt: now
+          })
+        });
+      }
+
+      return game;
+    }
+
+    function renderCallerBoard(nums) {
+      liveCalledNumbers = nums;
+      calledSet = new Set(nums);
+      document.getElementById("calledCount").textContent = String(nums.length);
+
+      if (nums.length === 0) {
+        document.getElementById("currentBall").textContent = "-";
+        document.getElementById("recentBalls").innerHTML = "";
+        return;
+      }
+
+      const lastNum = nums[nums.length - 1];
+      const letter = lastNum <= 15 ? "B" : lastNum <= 30 ? "I" : lastNum <= 45 ? "N" : lastNum <= 60 ? "G" : "O";
+      document.getElementById("currentBall").textContent = `${letter}-${lastNum}`;
+
+      const recent = nums.slice(-4).reverse();
+      document.getElementById("recentBalls").innerHTML = recent
+        .map(n => `<span class="pill">${n}</span>`)
+        .join("");
+    }
+
+    async function joinLiveGame() {
       const lobbyStatus = document.getElementById("lobbyStatus");
       if (selectedCardNumbers.length === 0) {
         lobbyStatus.textContent = "❌ እባክዎ ቢያንስ 1 ካርቴላ ይምረጡ።";
@@ -500,49 +688,31 @@
       }
 
       await saveUserBalance(userBalance - totalCost);
-
       activeCards = selectedCardNumbers.map(id => generateCardGrid(id));
-      calledNumbers = [];
-      calledSet = new Set();
-      roundFinished = false;
 
       document.getElementById("lobbyBox").style.display = "none";
       document.getElementById("gameBox").style.display = "block";
       document.getElementById("gameStatus").textContent = "";
-      document.getElementById("currentBall").textContent = "-";
-      document.getElementById("calledCount").textContent = "0";
-      document.getElementById("recentBalls").innerHTML = "";
 
       renderCards();
 
-      const allBalls = Array.from({ length: 75 }, (_, i) => i + 1);
-      for (let i = allBalls.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [allBalls[i], allBalls[j]] = [allBalls[j], allBalls[i]];
-      }
+      const game = await ensureLiveGameState();
+      renderCallerBoard(game.calledNumbers || []);
 
-      let ptr = 0;
-      callTimer = setInterval(() => {
-        if (roundFinished || ptr >= allBalls.length) {
-          clearInterval(callTimer);
-          return;
-        }
-        const num = allBalls[ptr++];
-        calledNumbers.push(num);
-        calledSet.add(num);
-
-        const letter = num <= 15 ? "B" : num <= 30 ? "I" : num <= 45 ? "N" : num <= 60 ? "G" : "O";
-        document.getElementById("currentBall").textContent = `${letter}-${num}`;
-        document.getElementById("calledCount").textContent = String(calledNumbers.length);
-
-        const recent = calledNumbers.slice(-4).reverse();
-        document.getElementById("recentBalls").innerHTML = recent
-          .map(n => `<span class="pill">${n}</span>`)
-          .join("");
-      }, 3000);
+      clearInterval(syncLoop);
+      syncLoop = setInterval(async () => {
+        const updated = await ensureLiveGameState();
+        renderCallerBoard(updated.calledNumbers || []);
+      }, CALL_INTERVAL_MS);
     }
 
-    // 5. Render Cards & Manual Cell Click
+    function leaveToLobby() {
+      clearInterval(syncLoop);
+      activeCards = [];
+      document.getElementById("gameBox").style.display = "none";
+      document.getElementById("lobbyBox").style.display = "block";
+    }
+
     function renderCards() {
       const container = document.getElementById("cardsContainer");
       container.innerHTML = "";
@@ -593,8 +763,8 @@
       });
     }
 
+    // Manual Mark Only (No Auto-Mark)
     function handleManualCellClick(cardIdx, r, c, cellEl) {
-      if (roundFinished) return;
       const card = activeCards[cardIdx];
       const num = Number(card.grid[r][c]);
       const gameStatus = document.getElementById("gameStatus");
@@ -609,7 +779,7 @@
       gameStatus.textContent = "";
     }
 
-    // 6. Manual BINGO Claim Button (Player must tap BINGO!)
+    // Manual BINGO Claim Only (No Auto-Bingo)
     function checkCardBingo(card) {
       for (let r = 0; r < 5; r++) {
         if (card.marked[r].every(Boolean)) return true;
@@ -623,37 +793,29 @@
     }
 
     async function claimBingoManual() {
-      if (roundFinished) return;
       const gameStatus = document.getElementById("gameStatus");
-
       const winningCard = activeCards.find(card => checkCardBingo(card));
+
       if (!winningCard) {
         gameStatus.textContent = "❌ ገና የተሟላ መስመር አልተሠመረም! የተጠሩትን ቁጥሮች በካርቴላው ላይ ይንኩ።";
         return;
       }
 
-      roundFinished = true;
-      clearInterval(callTimer);
+      const liveRes = await fetch(`${DB_URL}/liveGame.json`);
+      const liveData = await liveRes.json();
+      const roundKey = liveData?.roundId || "default_round";
+
+      if (claimedRoundIds.has(roundKey)) {
+        gameStatus.textContent = "ℹ️ በዚህ ዙር የሽልማት ማረጋገጫዎ ቀድሞ ተመዝግቧል።";
+        return;
+      }
+      claimedRoundIds.add(roundKey);
 
       const totalStake = activeCards.length * CARD_PRICE;
       const prize = Math.round(totalStake * 0.5) + totalStake;
       await saveUserBalance(userBalance + prize);
 
-      gameStatus.textContent = `🎉 BINGO! በ CARD #${String(winningCard.cardId).padStart(2, "0")} አሸንፈዋል! (+${prize} ETB)`;
-    }
-
-    function resetRound() {
-      clearInterval(callTimer);
-      roundFinished = false;
-      selectedCardNumbers = [];
-      activeCards = [];
-      calledNumbers = [];
-      calledSet = new Set();
-      document.querySelectorAll(".num-pick").forEach(el => el.classList.remove("selected"));
-      document.getElementById("lobbyStatus").textContent = "";
-      document.getElementById("gameStatus").textContent = "";
-      document.getElementById("gameBox").style.display = "none";
-      document.getElementById("lobbyBox").style.display = "block";
+      gameStatus.textContent = `🎉 BINGO! በ CARD #${String(winningCard.cardId).padStart(2, "0")} አሸንፈዋል! (+${prize} ETB) — ጨዋታው 24/7 ይቀጥላል።`;
     }
 
     buildCardSelector();

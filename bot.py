@@ -1,11 +1,12 @@
 import os
 import time
+import threading
 import urllib.parse
 import requests
 import telebot
 from telebot import types
 
-BOT_TOKEN = os.environ.get("9024782426:AAH_-2atxvUXsaxjFd7D1SVPZQZThzy3LUI "").strip()
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 if not BOT_TOKEN:
     raise RuntimeError("BOT_TOKEN environment variable is missing!")
 
@@ -118,6 +119,78 @@ def register_user(user, referrer_id=None):
         save_user_data(uid, {"name": full_name, "username": user.username or ""})
 
     return existing, is_new
+
+
+def watch_firebase_requests():
+    """Monitors Firebase /deposits and /withdrawals for new Mini App requests and notifies Admin."""
+    while True:
+        try:
+            # 1. Check Deposits
+            r_dep = requests.get(f"{DB_URL}/deposits.json", timeout=6)
+            if r_dep.ok and isinstance(r_dep.json(), dict):
+                for uid_key, items in r_dep.json().items():
+                    if not isinstance(items, dict):
+                        continue
+                    for push_id, item in items.items():
+                        if not isinstance(item, dict):
+                            continue
+                        if not item.get("notified") and item.get("status", "pending") == "pending":
+                            u_id = item.get("userId", uid_key)
+                            u_name = item.get("name", "ተጫዋች")
+                            amt = item.get("amount", 0)
+                            tx_info = item.get("tx") or item.get("account") or item.get("phone") or "N/A"
+                            try:
+                                bot.send_message(
+                                    ADMIN_ID,
+                                    f"📥 <b>አዲስ የገቢ ጥያቄ (Mini App Deposit)</b>\n"
+                                    f"• ተጫዋች፦ {u_name} (<code>{u_id}</code>)\n"
+                                    f"• መጠን፦ <b>{amt} ETB</b>\n"
+                                    f"• መረጃ / TX፦ <code>{tx_info}</code>\n\n"
+                                    f"ለማጽደቅ፦ <code>/add {u_id} {amt}</code>",
+                                )
+                                requests.patch(
+                                    f"{DB_URL}/deposits/{uid_key}/{push_id}.json",
+                                    json={"notified": True},
+                                    timeout=5,
+                                )
+                            except Exception as e:
+                                print("Notify deposit error:", e)
+
+            # 2. Check Withdrawals
+            r_wd = requests.get(f"{DB_URL}/withdrawals.json", timeout=6)
+            if r_wd.ok and isinstance(r_wd.json(), dict):
+                for uid_key, items in r_wd.json().items():
+                    if not isinstance(items, dict):
+                        continue
+                    for push_id, item in items.items():
+                        if not isinstance(item, dict):
+                            continue
+                        if not item.get("notified") and item.get("status", "pending") == "pending":
+                            u_id = item.get("userId", uid_key)
+                            u_name = item.get("name", "ተጫዋች")
+                            amt = item.get("amount", 0)
+                            acc = item.get("account") or item.get("phone") or "N/A"
+                            rem = item.get("remainingBalance", "")
+                            try:
+                                bot.send_message(
+                                    ADMIN_ID,
+                                    f"📤 <b>አዲስ የወጪ ጥያቄ (Mini App Withdraw)</b>\n"
+                                    f"• ተጫዋች፦ {u_name} (<code>{u_id}</code>)\n"
+                                    f"• መጠን፦ <b>{amt} ETB</b>\n"
+                                    f"• መቀበያ አካውንት፦ <code>{acc}</code>\n"
+                                    f"• ቀሪ ሂሳብ፦ <b>{rem} ETB</b>",
+                                )
+                                requests.patch(
+                                    f"{DB_URL}/withdrawals/{uid_key}/{push_id}.json",
+                                    json={"notified": True},
+                                    timeout=5,
+                                )
+                            except Exception as e:
+                                print("Notify withdraw error:", e)
+        except Exception as e:
+            print("Firebase watcher error:", e)
+
+        time.sleep(5)
 
 
 def configure_bot_menu_commands():
@@ -628,6 +701,7 @@ def handle_session_or_fallback(message):
             "tx": text,
             "time": int(time.time() * 1000),
             "status": "pending",
+            "notified": True,
         }
         try:
             requests.post(f"{DB_URL}/deposits/{uid}.json", json=record, timeout=5)
@@ -705,6 +779,7 @@ def handle_session_or_fallback(message):
             "remainingBalance": new_bal,
             "time": int(time.time() * 1000),
             "status": "pending",
+            "notified": True,
         }
         try:
             requests.post(f"{DB_URL}/withdrawals/{uid}.json", json=record, timeout=5)
@@ -736,6 +811,7 @@ def handle_session_or_fallback(message):
 if __name__ == "__main__":
     print("Reche Bingo bot started...")
     configure_bot_menu_commands()
+    threading.Thread(target=watch_firebase_requests, daemon=True).start()
     try:
         bot.remove_webhook()
     except Exception:

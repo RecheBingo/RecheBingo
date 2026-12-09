@@ -136,12 +136,14 @@ def watch_firebase_requests():
                             u_id = item.get("userId", uid_key)
                             u_name = item.get("name", "ተጫዋች")
                             amt = item.get("amount", 0)
+                            method = item.get("method", "N/A")
                             tx_info = item.get("tx") or item.get("account") or item.get("phone") or "N/A"
                             try:
                                 bot.send_message(
                                     ADMIN_ID,
                                     f"📥 <b>አዲስ የገቢ ጥያቄ (Mini App Deposit)</b>\n"
                                     f"• ተጫዋች፦ {u_name} (<code>{u_id}</code>)\n"
+                                    f"• ዘዴ፦ <b>{method}</b>\n"
                                     f"• መጠን፦ <b>{amt} ETB</b>\n"
                                     f"• መረጃ / TX፦ <code>{tx_info}</code>\n\n"
                                     f"ለማጽደቅ፦ <code>/add {u_id} {amt}</code>",
@@ -166,6 +168,7 @@ def watch_firebase_requests():
                             u_id = item.get("userId", uid_key)
                             u_name = item.get("name", "ተጫዋች")
                             amt = item.get("amount", 0)
+                            method = item.get("method", "N/A")
                             acc = item.get("account") or item.get("phone") or "N/A"
                             rem = item.get("remainingBalance", "")
                             try:
@@ -173,6 +176,7 @@ def watch_firebase_requests():
                                     ADMIN_ID,
                                     f"📤 <b>አዲስ የወጪ ጥያቄ (Mini App Withdraw)</b>\n"
                                     f"• ተጫዋች፦ {u_name} (<code>{u_id}</code>)\n"
+                                    f"• ዘዴ፦ <b>{method}</b>\n"
                                     f"• መጠን፦ <b>{amt} ETB</b>\n"
                                     f"• መቀበያ አካውንት፦ <code>{acc}</code>\n"
                                     f"• ቀሪ ሂሳብ፦ <b>{rem} ETB</b>",
@@ -249,6 +253,16 @@ def amount_selector_keyboard():
         types.KeyboardButton("1,000"),
         types.KeyboardButton("2,500"),
         types.KeyboardButton("5,000"),
+    )
+    kb.row(types.KeyboardButton("< Menu"))
+    return kb
+
+
+def payment_method_keyboard():
+    kb = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    kb.row(
+        types.KeyboardButton("Telebirr"),
+        types.KeyboardButton("CBE"),
     )
     kb.row(types.KeyboardButton("< Menu"))
     return kb
@@ -673,13 +687,39 @@ def handle_session_or_fallback(message):
             )
             return
         session["amount"] = amt
-        session["step"] = "deposit_tx"
+        session["step"] = "deposit_method"
         bot.send_message(
             message.chat.id,
             f"💰 የተመረጠ የገቢ መጠን፦ <b>{amt:,} ETB</b>\n\n"
-            f"እባክዎ <b>{amt:,} ETB</b> ወደሚከተሉት አካውንቶች ያስገቡ፦\n"
-            f"• Telebirr፦ <code>{TELEBIRR_ACC}</code>\n"
-            f"• CBE፦ <code>{CBE_ACC}</code>\n\n"
+            f"የመክፈያ ዘዴ ይምረጡ (<b>Telebirr</b> ወይም <b>CBE</b>)፦",
+            reply_markup=payment_method_keyboard(),
+        )
+        return
+
+    if step == "deposit_method":
+        method_norm = text.strip().upper()
+        if method_norm == "TELEBIRR":
+            method = "Telebirr"
+            acc = TELEBIRR_ACC
+        elif method_norm == "CBE":
+            method = "CBE"
+            acc = CBE_ACC
+        else:
+            bot.send_message(
+                message.chat.id,
+                "❌ እባክዎ ከታች <b>Telebirr</b> ወይም <b>CBE</b> ይምረጡ።",
+                reply_markup=payment_method_keyboard(),
+            )
+            return
+
+        amt = session.get("amount", 0)
+        session["method"] = method
+        session["step"] = "deposit_tx"
+        bot.send_message(
+            message.chat.id,
+            f"💰 ዘዴ፦ <b>{method}</b> | መጠን፦ <b>{amt:,} ETB</b>\n\n"
+            f"እባክዎ <b>{amt:,} ETB</b> ወደዚህ አካውንት ያስገቡ፦\n"
+            f"<code>{acc}</code>\n\n"
             f"ከዚያ <b>Transaction ID</b> ይላኩ፦",
             reply_markup=back_menu_keyboard(),
         )
@@ -690,10 +730,12 @@ def handle_session_or_fallback(message):
             bot.send_message(message.chat.id, "እባክዎ ትክክለኛ Transaction ID ይላኩ።", reply_markup=back_menu_keyboard())
             return
         amt = session.get("amount", 0)
+        method = session.get("method", "N/A")
         full_name = get_full_name(message.from_user)
         record = {
             "userId": uid,
             "name": full_name,
+            "method": method,
             "amount": amt,
             "tx": text,
             "time": int(time.time() * 1000),
@@ -704,13 +746,14 @@ def handle_session_or_fallback(message):
             requests.post(f"{DB_URL}/deposits/{uid}.json", json=record, timeout=5)
         except Exception as e:
             print("Deposit post error:", e)
-        record_transaction(uid, "Deposit Req", amt, f"TX: {text}")
+        record_transaction(uid, "Deposit Req", amt, f"{method} TX: {text}")
 
         try:
             bot.send_message(
                 ADMIN_ID,
                 f"📥 <b>አዲስ የገቢ ጥያቄ (Deposit)</b>\n"
                 f"• ተጫዋች፦ {full_name} (<code>{uid}</code>)\n"
+                f"• ዘዴ፦ <b>{method}</b>\n"
                 f"• መጠን፦ <b>{amt:,} ETB</b>\n"
                 f"• Transaction ID፦ <code>{text}</code>\n\n"
                 f"ለማጽደቅ፦ <code>/add {uid} {amt}</code>",
@@ -721,7 +764,7 @@ def handle_session_or_fallback(message):
         send_main_menu(
             message.chat.id,
             uid,
-            f"✅ የ <b>{amt:,} ETB</b> ገቢ ጥያቄዎ (TX: <code>{text}</code>) ተልኳል። አድሚኑ ሲያረጋግጥ ወደ ሂሳብዎ ይገባል።",
+            f"✅ የ <b>{amt:,} ETB</b> ({method}) ገቢ ጥያቄዎ (TX: <code>{text}</code>) ተልኳል። አድሚኑ ሲያረጋግጥ ወደ ሂሳብዎ ይገባል።",
         )
         return
 
@@ -745,11 +788,37 @@ def handle_session_or_fallback(message):
             )
             return
         session["amount"] = amt
-        session["step"] = "withdraw_account"
+        session["step"] = "withdraw_method"
         bot.send_message(
             message.chat.id,
             f"🏧 የተመረጠ የወጪ መጠን፦ <b>{amt:,} ETB</b>\n\n"
-            f"እባክዎ የሚቀበሉበትን <b>Telebirr ስልክ</b> ወይም <b>CBE አካውንት</b> ይላኩ፦",
+            f"የመቀበያ ዘዴ ይምረጡ (<b>Telebirr</b> ወይም <b>CBE</b>)፦",
+            reply_markup=payment_method_keyboard(),
+        )
+        return
+
+    if step == "withdraw_method":
+        method_norm = text.strip().upper()
+        if method_norm == "TELEBIRR":
+            method = "Telebirr"
+            prompt_txt = "እባክዎ የሚቀበሉበትን <b>Telebirr ስልክ ቁጥር</b> ይላኩ፦"
+        elif method_norm == "CBE":
+            method = "CBE"
+            prompt_txt = "እባክዎ የሚቀበሉበትን <b>CBE አካውንት ቁጥር</b> ይላኩ፦"
+        else:
+            bot.send_message(
+                message.chat.id,
+                "❌ እባክዎ ከታች <b>Telebirr</b> ወይም <b>CBE</b> ይምረጡ።",
+                reply_markup=payment_method_keyboard(),
+            )
+            return
+
+        amt = session.get("amount", 0)
+        session["method"] = method
+        session["step"] = "withdraw_account"
+        bot.send_message(
+            message.chat.id,
+            f"🏧 ዘዴ፦ <b>{method}</b> | መጠን፦ <b>{amt:,} ETB</b>\n\n{prompt_txt}",
             reply_markup=back_menu_keyboard(),
         )
         return
@@ -759,6 +828,7 @@ def handle_session_or_fallback(message):
             bot.send_message(message.chat.id, "እባክዎ ስልክ ወይም CBE አካውንት ይላኩ።", reply_markup=back_menu_keyboard())
             return
         amt = session.get("amount", 0)
+        method = session.get("method", "N/A")
         data = get_user_data(uid)
         old_bal = int(data.get("balance", 0))
         if amt > old_bal:
@@ -771,6 +841,7 @@ def handle_session_or_fallback(message):
         record = {
             "userId": uid,
             "name": full_name,
+            "method": method,
             "amount": amt,
             "account": text,
             "remainingBalance": new_bal,
@@ -782,13 +853,14 @@ def handle_session_or_fallback(message):
             requests.post(f"{DB_URL}/withdrawals/{uid}.json", json=record, timeout=5)
         except Exception as e:
             print("Withdraw post error:", e)
-        record_transaction(uid, "Withdraw", amt, f"Acc: {text}")
+        record_transaction(uid, "Withdraw", amt, f"{method} Acc: {text}")
 
         try:
             bot.send_message(
                 ADMIN_ID,
                 f"📤 <b>አዲስ የወጪ ጥያቄ (Withdraw)</b>\n"
                 f"• ተጫዋች፦ {full_name} (<code>{uid}</code>)\n"
+                f"• ዘዴ፦ <b>{method}</b>\n"
                 f"• መጠን፦ <b>{amt:,} ETB</b>\n"
                 f"• መቀበያ አካውንት፦ <code>{text}</code>\n"
                 f"• ቀሪ ሂሳብ፦ <b>{new_bal:,} ETB</b>",
@@ -799,7 +871,7 @@ def handle_session_or_fallback(message):
         send_main_menu(
             message.chat.id,
             uid,
-            f"✅ የ <b>{amt:,} ETB</b> ወጪ ጥያቄዎ ተመዝግቧል።\n"
+            f"✅ የ <b>{amt:,} ETB</b> ({method}) ወጪ ጥያቄዎ ተመዝግቧል።\n"
             f"መቀበያ፦ <code>{text}</code>\n"
             f"አዲስ ቀሪ ሂሳብ፦ <b>{new_bal:,} ETB</b>",
         )

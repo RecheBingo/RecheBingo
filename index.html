@@ -229,16 +229,16 @@
     <div class="badge" id="playerNameBadge">👤 ተጫዋች</div>
     <span class="live-pill">🟢 24/7 LIVE</span>
     <div class="badge green">💰 <span id="balanceDisplay">0</span> ETB</div>
-    <button type="button" class="action-btn btn-admin" id="adminToggleBtn">🛡️ Admin</button>
+    <button type="button" class="action-btn btn-admin" id="adminToggleBtn" onclick="toggleAdminLoginBox()">🛡️ Admin</button>
   </div>
 
-  <!-- Admin Password Login Box (Inline - no prompt issues) -->
+  <!-- Admin Password Login Box -->
   <div class="card-box admin-box" id="adminLoginBox" style="display:none;">
-    <div style="font-weight: 800; color: #fbbf24;">🔒 Admin Password ያስገቡ</096060>
+    <div style="font-weight: 800; color: #fbbf24;">🔒 Admin Password ያስገቡ</div>
     <input type="password" id="adminPassInput" placeholder="Password ያስገቡ (096060)" />
     <div class="btn-row">
-      <button type="button" class="action-btn btn-start" id="adminLoginSubmitBtn">🔓 ክፈት</button>
-      <button type="button" class="action-btn" id="adminLoginCancelBtn">✖ ዝጋ</button>
+      <button type="button" class="action-btn btn-start" onclick="submitAdminPassword()">🔓 ክፈት</button>
+      <button type="button" class="action-btn" onclick="cancelAdminLogin()">✖ ዝጋ</button>
     </div>
     <div class="status-msg" id="adminLoginStatus"></div>
   </div>
@@ -249,9 +249,9 @@
     <input type="text" id="adminTargetUid" placeholder="User ID (ለምሳሌ 7253155766)" />
     <input type="number" id="adminAddAmount" placeholder="የሚጨመር ብር መጠን (ETB)" />
     <div class="btn-row">
-      <button type="button" class="action-btn btn-deposit" id="adminAddBalBtn">➕ Balance ጨምር</button>
-      <button type="button" class="action-btn btn-start" id="adminFreshRoundBtn">🔄 አዲስ 24/7 Round</button>
-      <button type="button" class="action-btn" id="adminLogoutBtn">🔒 ቆልፍ</button>
+      <button type="button" class="action-btn btn-deposit" onclick="adminAddBalance()">➕ Balance ጨምር</button>
+      <button type="button" class="action-btn btn-start" onclick="adminStartFreshLiveRound()">🔄 አዲስ 24/7 Round</button>
+      <button type="button" class="action-btn" onclick="lockAdminPanel()">🔒 ቆልፍ</button>
     </div>
     <div class="status-msg" id="adminStatus"></div>
   </div>
@@ -286,7 +286,7 @@
   <!-- Card Selector (01 - 500, max 3 cards, 10 ETB each) -->
   <div class="card-box" id="lobbyBox">
     <div class="top-bar">
-      <div style="font-weight: 800;">🎟️ ካርቴላ ይምረጡ (01–400 | እስከ 2)</div>
+      <div style="font-weight: 800;">🎟️ ካርቴላ ይምረጡ (01–500 | እስከ 3)</div>
       <div class="gold" style="font-weight: 700;">10 ETB / ካርቴላ</div>
     </div>
     <div class="selector-grid" id="cardSelectorGrid"></div>
@@ -320,7 +320,7 @@
 
   <script>
     const DB_URL = "https://reche-bingo-default-rtdb.firebaseio.com";
-    const ADMIN_PASSWORD = String("096060");
+    const ADMIN_PASSWORD = "096060";
     const CARD_PRICE = 10;
     const MAX_CARDS = 3;
     const CALL_INTERVAL_MS = 3000;
@@ -353,8 +353,8 @@
     let isAdminUnlocked = false;
     let claimedRoundIds = new Set();
 
-    // Admin Controls (Inline Box)
-    document.getElementById("adminToggleBtn").addEventListener("click", () => {
+    // Admin Controls
+    function toggleAdminLoginBox() {
       if (isAdminUnlocked) {
         const panel = document.getElementById("adminPanel");
         panel.style.display = panel.style.display === "block" ? "none" : "block";
@@ -363,9 +363,9 @@
       const loginBox = document.getElementById("adminLoginBox");
       loginBox.style.display = loginBox.style.display === "block" ? "none" : "block";
       document.getElementById("adminPassInput").focus();
-    });
+    }
 
-    document.getElementById("adminLoginSubmitBtn").addEventListener("click", () => {
+    function submitAdminPassword() {
       const val = String(document.getElementById("adminPassInput").value || "").trim();
       const errEl = document.getElementById("adminLoginStatus");
       if (val === ADMIN_PASSWORD) {
@@ -377,19 +377,19 @@
       } else {
         errEl.textContent = "❌ የተሳሳተ Password! 096060 ያስገቡ።";
       }
-    });
+    }
 
-    document.getElementById("adminLoginCancelBtn").addEventListener("click", () => {
+    function cancelAdminLogin() {
       document.getElementById("adminLoginBox").style.display = "none";
       document.getElementById("adminLoginStatus").textContent = "";
-    });
+    }
 
-    document.getElementById("adminLogoutBtn").addEventListener("click", () => {
+    function lockAdminPanel() {
       isAdminUnlocked = false;
       document.getElementById("adminPanel").style.display = "none";
-    });
+    }
 
-    document.getElementById("adminAddBalBtn").addEventListener("click", async () => {
+    async function adminAddBalance() {
       if (!isAdminUnlocked) return;
       const targetUid = document.getElementById("adminTargetUid").value.trim();
       const addAmt = Number(document.getElementById("adminAddAmount").value || 0);
@@ -416,9 +416,9 @@
         document.getElementById("balanceDisplay").textContent = userBalance;
       }
       adminStatus.textContent = `✅ ለ ${targetUid} +${addAmt} ETB ተጨምሯል (አዲስ ሂሳብ፦ ${newBal} ETB)።`;
-    });
+    }
 
-    document.getElementById("adminFreshRoundBtn").addEventListener("click", async () => {
+    async function adminStartFreshLiveRound() {
       if (!isAdminUnlocked) return;
       const freshRound = {
         roundId: `round_${Date.now()}`,
@@ -432,7 +432,7 @@
         body: JSON.stringify(freshRound)
       });
       document.getElementById("adminStatus").textContent = "✅ አዲስ 24/7 Live Round ተጀምሯል።";
-    });
+    }
 
     // Balance Sync
     async function loadUserBalance() {
@@ -484,7 +484,7 @@
         return;
       }
       if (!amount || amount < 50) {
-        statusEl.textContent = "❌ ዝቅተኛው መጠን 20 ETB ነው።";
+        statusEl.textContent = "❌ ዝቅተኛው መጠን 50 ETB ነው።";
         return;
       }
 

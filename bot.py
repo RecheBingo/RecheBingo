@@ -6,7 +6,7 @@ import requests
 import telebot
 from telebot import types
 
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
+BOT_TOKEN = os.environ.get("9024782426:AAGSI29YQ_nB2QC5-CJXpHwF7GKGaB7m1eg", "").strip()
 if not BOT_TOKEN:
     raise RuntimeError("BOT_TOKEN environment variable is missing!")
 

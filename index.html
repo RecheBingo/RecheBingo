@@ -234,7 +234,7 @@
 
   <!-- Admin Password Login Box (Inline - no prompt issues) -->
   <div class="card-box admin-box" id="adminLoginBox" style="display:none;">
-    <div style="font-weight: 800; color: #fbbf24;">🔒 Admin Password ያስገቡ</div>
+    <div style="font-weight: 800; color: #fbbf24;">🔒 Admin Password ያስገቡ</096060>
     <input type="password" id="adminPassInput" placeholder="Password ያስገቡ (096060)" />
     <div class="btn-row">
       <button type="button" class="action-btn btn-start" id="adminLoginSubmitBtn">🔓 ክፈት</button>
@@ -286,7 +286,7 @@
   <!-- Card Selector (01 - 500, max 3 cards, 10 ETB each) -->
   <div class="card-box" id="lobbyBox">
     <div class="top-bar">
-      <div style="font-weight: 800;">🎟️ ካርቴላ ይምረጡ (01–500 | እስከ 3)</div>
+      <div style="font-weight: 800;">🎟️ ካርቴላ ይምረጡ (01–400 | እስከ 2)</div>
       <div class="gold" style="font-weight: 700;">10 ETB / ካርቴላ</div>
     </div>
     <div class="selector-grid" id="cardSelectorGrid"></div>
@@ -484,7 +484,7 @@
         return;
       }
       if (!amount || amount < 50) {
-        statusEl.textContent = "❌ ዝቅተኛው መጠን 50 ETB ነው።";
+        statusEl.textContent = "❌ ዝቅተኛው መጠን 20 ETB ነው።";
         return;
       }
 

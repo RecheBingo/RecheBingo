@@ -6,7 +6,8 @@ import requests
 import telebot
 from telebot import types
 
-BOT_TOKEN = 9024782426:AAGSI29YQ_nB2QC5-CJXpHwF7GKGaB7m1eg
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
+if not BOT_TOKEN:
     raise RuntimeError("BOT_TOKEN environment variable is missing!")
 
 DB_URL = os.environ.get("DB_URL", "https://reche-bingo-default-rtdb.firebaseio.com").rstrip("/")
@@ -121,10 +122,8 @@ def register_user(user, referrer_id=None):
 
 
 def watch_firebase_requests():
-    """Monitors Firebase /deposits and /withdrawals for new Mini App requests and notifies Admin."""
     while True:
         try:
-            # 1. Check Deposits
             r_dep = requests.get(f"{DB_URL}/deposits.json", timeout=6)
             if r_dep.ok and isinstance(r_dep.json(), dict):
                 for uid_key, items in r_dep.json().items():
@@ -155,7 +154,6 @@ def watch_firebase_requests():
                             except Exception as e:
                                 print("Notify deposit error:", e)
 
-            # 2. Check Withdrawals
             r_wd = requests.get(f"{DB_URL}/withdrawals.json", timeout=6)
             if r_wd.ok and isinstance(r_wd.json(), dict):
                 for uid_key, items in r_wd.json().items():

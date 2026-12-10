@@ -605,7 +605,7 @@
         }
         selectedCardNumbers.push(cardNum);
         el.classList.add("selected");
-      }
+      }9
       document.getElementById("lobbyStatus").textContent =
         selectedCardNumbers.length > 0
           ? `የተመረጡ ካርቴላዎች፦ ${selectedCardNumbers.length} (${selectedCardNumbers.length * CARD_PRICE} ETB)`
@@ -656,24 +656,67 @@
     }
 
     // 24/7 Shared Live Game Loop via Firebase
-    async function ensureLiveGameState() {
-      const res = await fetch(`${DB_URL}/liveGame.json`);
-      let game = await res.json();
-      const now = Date.now();
+    async function ensureLiveGameState(async function ensureLiveGameState() {
+  const now = Date.now();
+  const res = await fetch(`${DB_URL}/liveGame.json?t=${now}`);
+  let game = await res.json();
 
-      if (!game || !Array.isArray(game.calledNumbers)) {
-        game = {
-          roundId: `round_${now}`,
-          calledNumbers: [],
-          lastCallAt: now,
-          active: true
-        };
-        await fetch(`${DB_URL}/liveGame.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(game)
-        });
-        return game;
+  if (!game || !Array.isArray(game.calledNumbers)) {
+    game = {
+      roundId: `round_${now}`,
+      calledNumbers: [],
+      lastCallAt: now,
+      active: true
+    };
+    await fetch(`${DB_URL}/liveGame.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(game)
+    });
+    return game;
+  }
+
+  const currentCalled = [...game.calledNumbers];
+  const lastCallAt = Number(game.lastCallAt || 0);
+
+  if (now - lastCallAt >= CALL_INTERVAL_MS) {
+    if (currentCalled.length >= 75) {
+      game = {
+        roundId: `round_${now}`,
+        calledNumbers: [],
+        lastCallAt: now,
+        active: true
+      };
+      await fetch(`${DB_URL}/liveGame.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(game)
+      });
+      return game;
+    }
+
+    const remaining = [];
+    for (let n = 1; n <= 75; n++) {
+      if (!currentCalled.includes(n)) remaining.push(n);
+    }
+    const nextNum = remaining[Math.floor(Math.random() * remaining.length)];
+    currentCalled.push(nextNum);
+    game.calledNumbers = currentCalled;
+    game.lastCallAt = now;
+
+    await fetch(`${DB_URL}/liveGame.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        calledNumbers: currentCalled,
+        lastCallAt: now
+      })
+    });
+  }
+
+  return game;
+}
+
       }
 
       const currentCalled = Array.isArray(game.calledNumbers) ? [...game.calledNumbers] : [];

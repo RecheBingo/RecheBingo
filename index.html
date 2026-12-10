@@ -109,19 +109,24 @@
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 6px;
-      max-height: 170px;
+      max-height: 180px;
       overflow-y: auto;
-      margin-top: 8px;
+      margin-top: 10px;
+      padding: 4px;
+      background: #0b0f17;
+      border-radius: 12px;
+      border: 1px solid #263042;
     }
     .num-pick {
-      padding: 8px 4px;
+      padding: 9px 4px;
       border-radius: 8px;
       border: 1px solid #334155;
-      background: #0f141d;
+      background: #141923;
       color: #e2e8f0;
       font-weight: 700;
       cursor: pointer;
       text-align: center;
+      font-size: 13px;
     }
     .num-pick.selected {
       background: #f59e0b;
@@ -151,6 +156,7 @@
       display: flex;
       gap: 6px;
       flex-wrap: wrap;
+      margin-top: 4px;
     }
     .pill {
       background: #1e293b;
@@ -585,7 +591,8 @@
       grid.innerHTML = "";
       for (let i = 1; i <= 500; i++) {
         const label = String(i).padStart(2, "0");
-        const btn = document.createElement("div");
+        const btn = document.createElement("button");
+        btn.type = "button";
         btn.className = "num-pick";
         btn.textContent = label;
         btn.onclick = () => toggleCardPick(i, btn);
@@ -605,7 +612,7 @@
         }
         selectedCardNumbers.push(cardNum);
         el.classList.add("selected");
-      }9
+      }
       document.getElementById("lobbyStatus").textContent =
         selectedCardNumbers.length > 0
           ? `የተመረጡ ካርቴላዎች፦ ${selectedCardNumbers.length} (${selectedCardNumbers.length * CARD_PRICE} ETB)`
@@ -656,112 +663,28 @@
     }
 
     // 24/7 Shared Live Game Loop via Firebase
-    async function ensureLiveGameState(async function ensureLiveGameState() async function joinLiveGame() {
-  const lobbyStatus = document.getElementById("lobbyStatus");
-  const gameStatus = document.getElementById("gameStatus");
+    async function ensureLiveGameState() {
+      const now = Date.now();
+      const res = await fetch(`${DB_URL}/liveGame.json?t=${now}`);
+      let game = await res.json();
 
-  if (selectedCardNumbers.length === 0) {
-    lobbyStatus.textContent = "❌ እባክዎ ቢያንስ 1 ካርቴላ ይምረጡ።";
-    return;
-  }
-  const totalCost = selectedCardNumbers.length * CARD_PRICE;
-  if (userBalance < totalCost) {
-    lobbyStatus.textContent = `❌ ቀሪ ሂሳብዎ (${userBalance} ETB) በቂ አይደለም።`;
-    return;
-  }
-
-  clearInterval(lobbyCountdown);
-  await saveUserBalance(userBalance - totalCost);
-  activeCards = selectedCardNumbers.map(id => generateCardGrid(id));
-
-  document.getElementById("lobbyBox").style.display = "none";
-  document.getElementById("gameBox").style.display = "block";
-  gameStatus.textContent = "⏳ ቁጥሮች እየተጠሩ ነው...";
-
-  renderCards();
-
-  const refreshLive = async () => {
-    try {
-      const updated = await ensureLiveGameState();
-      renderCallerBoard(updated.calledNumbers || []);
-      if ((updated.calledNumbers || []).length > 0 && gameStatus.textContent.startsWith("⏳")) {
-        gameStatus.textContent = "";
-      }
-    } catch (err) {
-      console.error("Live sync error:", err);
-      gameStatus.textContent = "⚠️ የኔትወርክ ወይም የFirebase ግንኙነት እየተሞከረ ነው...";
-    }
-  };
-
-  await refreshLive();
-  clearInterval(syncLoop);
-  syncLoop = setInterval(refreshLive, 1500);
-}
-
-  const now = Date.now();
-  const res = await fetch(`${DB_URL}/liveGame.json?t=${now}`);
-  let game = await res.json();
-
-  if (!game || !Array.isArray(game.calledNumbers)) {
-    game = {
-      roundId: `round_${now}`,
-      calledNumbers: [],
-      lastCallAt: now,
-      active: true
-    };
-    await fetch(`${DB_URL}/liveGame.json`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(game)
-    });
-    return game;
-  }
-
-  const currentCalled = [...game.calledNumbers];
-  const lastCallAt = Number(game.lastCallAt || 0);
-
-  if (now - lastCallAt >= CALL_INTERVAL_MS) {
-    if (currentCalled.length >= 75) {
-      game = {
-        roundId: `round_${now}`,
-        calledNumbers: [],
-        lastCallAt: now,
-        active: true
-      };
-      await fetch(`${DB_URL}/liveGame.json`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(game)
-      });
-      return game;
-    }
-
-    const remaining = [];
-    for (let n = 1; n <= 75; n++) {
-      if (!currentCalled.includes(n)) remaining.push(n);
-    }
-    const nextNum = remaining[Math.floor(Math.random() * remaining.length)];
-    currentCalled.push(nextNum);
-    game.calledNumbers = currentCalled;
-    game.lastCallAt = now;
-
-    await fetch(`${DB_URL}/liveGame.json`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        calledNumbers: currentCalled,
-        lastCallAt: now
-      })
-    });
-  }
-
-  return game;
-}
-
+      if (!game || !Array.isArray(game.calledNumbers)) {
+        game = {
+          roundId: `round_${now}`,
+          calledNumbers: [],
+          lastCallAt: now,
+          active: true
+        };
+        await fetch(`${DB_URL}/liveGame.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(game)
+        });
+        return game;
       }
 
-      const currentCalled = Array.isArray(game.calledNumbers) ? [...game.calledNumbers] : [];
-      const lastCallAt = Number(game.lastCallAt || now);
+      const currentCalled = [...game.calledNumbers];
+      const lastCallAt = Number(game.lastCallAt || 0);
 
       if (now - lastCallAt >= CALL_INTERVAL_MS) {
         if (currentCalled.length >= 75) {
@@ -824,6 +747,8 @@
 
     async function joinLiveGame() {
       const lobbyStatus = document.getElementById("lobbyStatus");
+      const gameStatus = document.getElementById("gameStatus");
+
       if (selectedCardNumbers.length === 0) {
         lobbyStatus.textContent = "❌ እባክዎ ቢያንስ 1 ካርቴላ ይምረጡ።";
         return;
@@ -840,18 +765,26 @@
 
       document.getElementById("lobbyBox").style.display = "none";
       document.getElementById("gameBox").style.display = "block";
-      document.getElementById("gameStatus").textContent = "";
+      gameStatus.textContent = "⏳ ቁጥሮች እየተጠሩ ነው...";
 
       renderCards();
 
-      const game = await ensureLiveGameState();
-      renderCallerBoard(game.calledNumbers || []);
+      const refreshLive = async () => {
+        try {
+          const updated = await ensureLiveGameState();
+          renderCallerBoard(updated.calledNumbers || []);
+          if ((updated.calledNumbers || []).length > 0 && gameStatus.textContent.startsWith("⏳")) {
+            gameStatus.textContent = "";
+          }
+        } catch (err) {
+          console.error("Live sync error:", err);
+          gameStatus.textContent = "⚠️ የኔትወርክ ወይም የFirebase ግንኙነት እየተሞከረ ነው...";
+        }
+      };
 
+      await refreshLive();
       clearInterval(syncLoop);
-      syncLoop = setInterval(async () => {
-        const updated = await ensureLiveGameState();
-        renderCallerBoard(updated.calledNumbers || []);
-      }, CALL_INTERVAL_MS);
+      syncLoop = setInterval(refreshLive, 1500);
     }
 
     function leaveToLobby() {

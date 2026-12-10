@@ -283,11 +283,15 @@
     <div class="status-msg" id="walletStatus"></div>
   </div>
 
-  <!-- Card Selector (01 - 500, max 3 cards, 10 ETB each) -->
+  <!-- Card Selector (01 - 500, max 3 cards, 10 ETB each) + 25s Round Timer -->
   <div class="card-box" id="lobbyBox">
     <div class="top-bar">
       <div style="font-weight: 800;">🎟️ ካርቴላ ይምረጡ (01–500 | እስከ 3)</div>
       <div class="gold" style="font-weight: 700;">10 ETB / ካርቴላ</div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:13px;">
+      <span style="color:#94a3b8;">ካርቴላ ለመምረጥ የቀረ ጊዜ፦</span>
+      <span id="lobbyTimerBadge" style="background:#1e293b; color:#fbbf24; padding:4px 10px; border-radius:999px; font-weight:800;">⏱️ 25s</span>
     </div>
     <div class="selector-grid" id="cardSelectorGrid"></div>
     <div class="btn-row">
@@ -324,6 +328,7 @@
     const CARD_PRICE = 10;
     const MAX_CARDS = 3;
     const CALL_INTERVAL_MS = 3000;
+    const LOBBY_SELECT_SECONDS = 25;
     const PAYMENT_ACCOUNTS = {
       Telebirr: "0931449126",
       CBE: "1000244697791"
@@ -350,8 +355,48 @@
     let liveCalledNumbers = [];
     let calledSet = new Set();
     let syncLoop = null;
+    let lobbyCountdown = null;
+    let lobbySecondsLeft = LOBBY_SELECT_SECONDS;
     let isAdminUnlocked = false;
     let claimedRoundIds = new Set();
+
+    // 25s Card Selection Round Timer
+    function startLobbyCardTimer() {
+      clearInterval(lobbyCountdown);
+      lobbySecondsLeft = LOBBY_SELECT_SECONDS;
+
+      const badge = document.getElementById("lobbyTimerBadge");
+      const statusEl = document.getElementById("lobbyStatus");
+
+      const renderBadge = () => {
+        if (!badge) return;
+        badge.textContent = `⏱️ ${lobbySecondsLeft}s`;
+        badge.style.color = lobbySecondsLeft <= 5 ? "#f87171" : "#fbbf24";
+      };
+
+      renderBadge();
+
+      lobbyCountdown = setInterval(async () => {
+        const lobbyVisible = document.getElementById("lobbyBox").style.display !== "none";
+        if (!lobbyVisible) return;
+
+        lobbySecondsLeft -= 1;
+        if (lobbySecondsLeft <= 0) {
+          if (selectedCardNumbers.length > 0) {
+            clearInterval(lobbyCountdown);
+            if (statusEl) statusEl.textContent = "⏳ የ25s መምረጫ ጊዜ አልቋል؛ ወደ ጨዋታ እየገባ ነው...";
+            await joinLiveGame();
+          } else {
+            lobbySecondsLeft = LOBBY_SELECT_SECONDS;
+            renderBadge();
+            if (statusEl) statusEl.textContent = "⚠️ ካርቴላ ሳይመረጡ 25s አለፈ፤ አዲስ 25s ቆጠራ ተጀምሯል።";
+          }
+          return;
+        }
+
+        renderBadge();
+      }, 1000);
+    }
 
     // Admin Controls
     function toggleAdminLoginBox() {
@@ -705,6 +750,7 @@
         return;
       }
 
+      clearInterval(lobbyCountdown);
       await saveUserBalance(userBalance - totalCost);
       activeCards = selectedCardNumbers.map(id => generateCardGrid(id));
 
@@ -729,6 +775,7 @@
       activeCards = [];
       document.getElementById("gameBox").style.display = "none";
       document.getElementById("lobbyBox").style.display = "block";
+      startLobbyCardTimer();
     }
 
     function renderCards() {
@@ -836,6 +883,7 @@
 
     buildCardSelector();
     loadUserBalance();
+    startLobbyCardTimer();
   </script>
 </body>
 </html>

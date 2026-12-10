@@ -656,7 +656,48 @@
     }
 
     // 24/7 Shared Live Game Loop via Firebase
-    async function ensureLiveGameState(async function ensureLiveGameState() {
+    async function ensureLiveGameState(async function ensureLiveGameState() async function joinLiveGame() {
+  const lobbyStatus = document.getElementById("lobbyStatus");
+  const gameStatus = document.getElementById("gameStatus");
+
+  if (selectedCardNumbers.length === 0) {
+    lobbyStatus.textContent = "❌ እባክዎ ቢያንስ 1 ካርቴላ ይምረጡ።";
+    return;
+  }
+  const totalCost = selectedCardNumbers.length * CARD_PRICE;
+  if (userBalance < totalCost) {
+    lobbyStatus.textContent = `❌ ቀሪ ሂሳብዎ (${userBalance} ETB) በቂ አይደለም።`;
+    return;
+  }
+
+  clearInterval(lobbyCountdown);
+  await saveUserBalance(userBalance - totalCost);
+  activeCards = selectedCardNumbers.map(id => generateCardGrid(id));
+
+  document.getElementById("lobbyBox").style.display = "none";
+  document.getElementById("gameBox").style.display = "block";
+  gameStatus.textContent = "⏳ ቁጥሮች እየተጠሩ ነው...";
+
+  renderCards();
+
+  const refreshLive = async () => {
+    try {
+      const updated = await ensureLiveGameState();
+      renderCallerBoard(updated.calledNumbers || []);
+      if ((updated.calledNumbers || []).length > 0 && gameStatus.textContent.startsWith("⏳")) {
+        gameStatus.textContent = "";
+      }
+    } catch (err) {
+      console.error("Live sync error:", err);
+      gameStatus.textContent = "⚠️ የኔትወርክ ወይም የFirebase ግንኙነት እየተሞከረ ነው...";
+    }
+  };
+
+  await refreshLive();
+  clearInterval(syncLoop);
+  syncLoop = setInterval(refreshLive, 1500);
+}
+
   const now = Date.now();
   const res = await fetch(`${DB_URL}/liveGame.json?t=${now}`);
   let game = await res.json();

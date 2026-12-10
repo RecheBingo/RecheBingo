@@ -109,10 +109,10 @@
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 6px;
-      max-height: 180px;
+      height: 185px;
       overflow-y: auto;
       margin-top: 10px;
-      padding: 4px;
+      padding: 6px;
       background: #0b0f17;
       border-radius: 12px;
       border: 1px solid #263042;
@@ -588,6 +588,7 @@
     // Card Selector (01 - 500)
     function buildCardSelector() {
       const grid = document.getElementById("cardSelectorGrid");
+      if (!grid) return;
       grid.innerHTML = "";
       for (let i = 1; i <= 500; i++) {
         const label = String(i).padStart(2, "0");
@@ -898,9 +899,21 @@
       gameStatus.textContent = `🎉 BINGO! በ CARD #${String(winningCard.cardId).padStart(2, "0")} አሸንፈዋል! (+${prize} ETB) — ጨዋታው 24/7 ይቀጥላል።`;
     }
 
-    buildCardSelector();
-    loadUserBalance();
-    startLobbyCardTimer();
+    function initApp() {
+      try {
+        buildCardSelector();
+      } catch (e) {
+        console.error("buildCardSelector failed:", e);
+      }
+      loadUserBalance();
+      startLobbyCardTimer();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
   </script>
 </body>
 </html>

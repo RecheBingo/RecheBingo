@@ -107,31 +107,35 @@
 
     .selector-grid {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
-      height: 185px;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      min-height: 150px;
+      height: 195px;
       overflow-y: auto;
       margin-top: 10px;
-      padding: 6px;
-      background: #0b0f17;
+      padding: 8px;
+      background: #090d14;
       border-radius: 12px;
-      border: 1px solid #263042;
+      border: 1px solid #334155;
     }
     .num-pick {
-      padding: 9px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+      padding: 6px 4px;
       border-radius: 8px;
-      border: 1px solid #334155;
-      background: #141923;
-      color: #e2e8f0;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: center;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #f8fafc;
+      font-weight: 800;
       font-size: 13px;
+      cursor: pointer;
     }
     .num-pick.selected {
       background: #f59e0b;
-      color: #111827;
-      border-color: #f59e0b;
+      color: #0f172a;
+      border-color: #fde047;
     }
 
     .caller-row {
@@ -596,6 +600,7 @@
         btn.type = "button";
         btn.className = "num-pick";
         btn.textContent = label;
+        btn.setAttribute("data-card", String(i));
         btn.onclick = () => toggleCardPick(i, btn);
         grid.appendChild(btn);
       }
